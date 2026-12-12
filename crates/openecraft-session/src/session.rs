@@ -202,6 +202,8 @@ pub struct Session {
     /// The history state whose write failed (not tried again until the state changes)
     /// and the error to show once.
     store_failed: Option<u64>,
+    /// How many times the project was written to its folder ([`Session::store_writes`]).
+    store_writes: u64,
     save_error: Option<String>,
     /// Files of the folder another program changed that a write would have replaced.
     store_foreign: usize,
@@ -412,6 +414,7 @@ impl Session {
             copies,
             stored: None,
             store_failed: None,
+            store_writes: 0,
             stored_checked: false,
             save_error: None,
             store_foreign: 0,
@@ -675,6 +678,7 @@ impl Session {
         };
         match folder.and_then(write) {
             Ok(saved) => {
+                self.store_writes += 1;
                 self.stored = Some(self.prj.clone());
                 self.stored_checked = true;
                 if let Some((_, registered)) = &mut self.working {
@@ -882,6 +886,25 @@ impl Session {
         self.structure_kept.extend(kept);
         self.flush_store();
         Ok(value)
+    }
+
+    /// Runs the commands of `batch` as one transaction (see `Plugins::run_batch`): one undo step, written to the
+    /// project's store once and analysed once, at the next refresh. When a command fails the project is as it was and
+    /// the error names the step. Gives the answer of every command.
+    pub fn run_batch(&mut self, plugins: &Plugins, batch: &openecraft_api::Batch, origin: openecraft_core::engine::Origin) -> Result<Vec<serde_json::Value>, String> {
+        self.commit(true);
+        let known = self.prj.open.is_empty();
+        self.prj.changed();
+        let (values, kept) = plugins.run_batch(batch, &mut self.history, &mut self.prj.project, origin, true, known)?;
+        self.structure_kept.extend(kept);
+        self.flush_store();
+        Ok(values)
+    }
+
+    /// How many times the project was written to its project folder since the session began: once per change, once
+    /// per batch.
+    pub fn store_writes(&self) -> u64 {
+        self.store_writes
     }
 
     /// The warnings to show once: devices kept out of structure boxes, edits taken back ([`Session::refused`]).
