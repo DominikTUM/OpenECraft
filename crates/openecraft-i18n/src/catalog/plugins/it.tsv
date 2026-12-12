@@ -355,6 +355,7 @@ End brackets and end plates from the tech data of the terminal parts	Fermi termi
 End holes from the bar end as a multiple of the width	Fori di estremità dall'estremità della barra come multiplo della larghezza
 End: device tag and connection point, e.g. -S1:14	Fine: sigla dispositivo e punto di connessione, ad es. -S1:14
 Escape route: its id as calculate_emergency_lighting shows it	Via di fuga: il suo id come lo mostra calculate_emergency_lighting
+Exchanges source and target of a connection in one step; the terminations and the other data of each end stay with its connection point	Scambia fonte e destinazione di una connessione in un solo passo; le terminazioni e gli altri dati di ogni estremità restano al suo punto di connessione
 Explain a page	Spiega una pagina
 Explains the circuits and devices of a page	Spiega i circuiti e i dispositivi di una pagina
 Exports the project in a format of list_exports; binary formats (dwg, jt) need an output file	Esporta il progetto in un formato di list_exports; i formati binari (dwg, jt) richiedono un file di output
@@ -844,6 +845,7 @@ Offset from the symbol position in mm (default: below the symbol)	Distanza dalla
 Offset of the cable tag shown at the wire from its automatic place, one point [dx, dy] in mm (no point = automatic)	Spostamento della sigla del cavo mostrata sul filo dalla posizione automatica, un punto [dx, dy] in mm (nessun punto = automatico)
 Offset of the core designation from its automatic place, one point [dx, dy] in mm (no point = automatic)	Spostamento della designazione dell'anima dalla posizione automatica, un punto [dx, dy] in mm (nessun punto = automatico)
 On a page of a project template: OPTION=value, OPTION!=value, OPTION=a|b joined by & (parameters and formulas of get_template); a project started from the template leaves the page out when it does not hold. Empty: always	Su una pagina di un modello di progetto: OPTION=valore, OPTION!=valore, OPTION=a|b uniti da & (parametri e formule di get_template); un progetto avviato dal modello esclude la pagina quando la condizione non è soddisfatta. Vuoto: sempre
+One end of the connection, e.g. -K1:13	Un'estremità della connessione, ad es. -K1:13
 One end, e.g. -K1:A1	Un'estremità, ad es. -K1:A1
 One row per printed label instead of a count	Una riga per ogni etichetta stampata invece di un conteggio
 Only devices on these pages (names separated by commas)	Solo i dispositivi su queste pagine (nomi separati da virgole)
@@ -992,6 +994,7 @@ Potential name, e.g. L1 or +24V	Nome potenziale, ad es. L1 o +24V
 Potential {} already exists	Il potenziale {} esiste già
 Pre-planning (CSV)	Preprogettazione (CSV)
 Pre-planning (Excel)	Preprogettazione (Excel)
+Presets a connection point of a placed function as the source or the target of its connections; it wins over the project option	Imposta un punto di connessione di una funzione posizionata come fonte o destinazione delle sue connessioni; prevale sull'opzione del progetto
 Product (-) the region gives; empty = inherited	Prodotto (-) dato dalla regione; vuoto = ereditato
 Product filter (-)	Filtro prodotto (-)
 Production status	Stato della produzione
@@ -1236,6 +1239,7 @@ Smallest room kept, m² (default 1; kept with the floor plan)	Locale più piccol
 Smallest web at cutouts	Nervatura minima alle forature
 Smallest web between holes	Nervatura minima tra i fori
 Sorts the pages by their designation within the sections: by the levels of the page tree (all aspects without), the codes of a page aspect in the order of their definition, then by page number	Ordina le pagine per designazione all'interno delle sezioni: per i livelli dell'albero delle pagine (senza di essi per tutti gli aspetti), per i codici di un aspetto di pagina nell'ordine della loro definizione, poi per numero di pagina
+Source of a connection: placement (the end placed first) or tag_order (the end whose device tag comes first)	Fonte di una connessione: placement (l'estremità posizionata per prima) o tag_order (l'estremità la cui sigla viene prima)
 Spare terminals at the end of the strip	Morsetti di riserva alla fine della morsettiera
 Springback in percent of the angle	Ritorno elastico in percentuale dell'angolo
 Standards separated by commas, first match wins, e.g. acme, nfpa; empty: General alone; names are written in lower case and hold letters, digits, _ - . only	Norme separate da virgole, vince la prima corrispondenza, ad es. acme, nfpa; vuoto: solo General; i nomi sono scritti in minuscolo e contengono solo lettere, cifre, _ - .
@@ -1424,6 +1428,7 @@ Unknown bus system: {}	Sistema bus sconosciuto: {}
 Unknown cable: {}	Cavo sconosciuto: {}
 Unknown check: {}	Verifica sconosciuta: {}
 Unknown class: {}	Classe sconosciuta: {}
+Unknown connection end: {}	Estremità di connessione sconosciuta: {}
 Unknown data type: {}	Tipo di dati sconosciuto: {}
 Unknown direction {}: left, right, up or down	Direzione sconosciuta {}: left, right, up o down
 Unknown door hinge: {}	Lato cerniere sconosciuto: {}
@@ -1471,6 +1476,7 @@ Unknown shield ends: {}	Estremità dello schermo sconosciute: {}
 Unknown side of a rack: {} (front or rear)	Lato del rack sconosciuto: {} (front o rear)
 Unknown side {} (socket or pin)	Lato sconosciuto {} (socket o pin)
 Unknown side: {}	Lato sconosciuto: {}
+Unknown source rule: {}	Regola della fonte sconosciuta: {}
 Unknown state: {}	Stato sconosciuto: {}
 Unknown station kind: {}	Tipo di stazione sconosciuto: {}
 Unknown table: {}	Tabella sconosciuta: {}
@@ -1589,6 +1595,7 @@ project, page:<name>, device:<tag>, function:<symbol id>, cable:<tag> or part:<n
 pvc or xlpe	pvc o xlpe
 sequential, page_column, potential or format	sequential, page_column, potential o format
 sheet_steel, stainless_steel, aluminium or plastic	sheet_steel, stainless_steel, aluminium o plastic
+source, target or none	source (fonte), target (destinazione) o none (nessuna)
 text, multiline, integer, number, bool, choice, date, link or quantity (default text)	text, multiline, integer, number, bool, choice, date, link o quantity (predefinito text)
 tn_s, tn_c, tn_c_s, tt or it	tn_s, tn_c, tn_c_s, tt o it
 too long	troppo lungo

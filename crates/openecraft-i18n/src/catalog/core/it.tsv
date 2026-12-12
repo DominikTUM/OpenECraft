@@ -1235,6 +1235,7 @@ New own item of the visual inspection	Nuova voce propria dell'esame a vista
 Nibbling	Roditura
 No blind is \"{}\": {}	Nessuna schermatura solare è \"{}\": {}
 No client number is left for this working copy	Non resta alcun numero client per questa copia di lavoro
+No connection between {} and {}	Nessuna connessione tra {} e {}
 No connection {}	Nessun collegamento {}
 No core {} on cable {}	Nessuna anima {} sul cavo {}
 No devices to add to the single-line diagram	Nessun dispositivo da aggiungere allo schema unifilare
@@ -2044,7 +2045,6 @@ Tanks	Serbatoi
 Tap	Maschio
 Tapped hole	Foro filettato
 Tapping	Filettatura
-Target	Destinazione
 Task area {}	Area del compito visivo {}
 Task areas	Aree del compito visivo
 Task areas that do not reach their values: {}	Aree del compito visivo che non raggiungono i propri valori: {}
@@ -2563,6 +2563,7 @@ yellow	giallo
 {} (set on another wire of this connection)	{} (impostato su un altro conduttore di questo collegamento)
 {} ({}) is not connected to the equipotential bonding	{} ({}) non è collegato al collegamento equipotenziale
 {} and {} are not selective	{} e {} non sono selettivi
+{} and {} join more than one connection	{} e {} uniscono più di una connessione
 {} busbar systems have no short-circuit withstand data	{} sistemi di sbarre non hanno dati di tenuta al cortocircuito
 {} cannot be changed	{} non può essere modificato
 {} cannot be removed	{} non può essere rimosso
@@ -2614,6 +2615,7 @@ yellow	giallo
 {} is not a busbar machine	{} non è una macchina per la lavorazione delle barre
 {} is not a column of the report	{} non è una colonna del report
 {} is not a column of the scheme	{} non è una colonna dello schema
+{} is not a connection point, e.g. -K1:13	{} non è un punto di connessione, ad es. -K1:13
 {} is not a name	{} non è un nome
 {} is not a number	{} non è un numero
 {} is not a property of {}	{} non è una proprietà di {}

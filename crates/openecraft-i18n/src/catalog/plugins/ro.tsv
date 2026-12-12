@@ -355,6 +355,7 @@ End brackets and end plates from the tech data of the terminal parts	Opritoare d
 End holes from the bar end as a multiple of the width	Găurile de capăt de la capătul barei ca multiplu al lățimii
 End: device tag and connection point, e.g. -S1:14	Sfârșit: identificator de dispozitiv și punct de conexiune, de ex. -S1:14
 Escape route: its id as calculate_emergency_lighting shows it	Cale de evacuare: id-ul ei așa cum îl arată calculate_emergency_lighting
+Exchanges source and target of a connection in one step; the terminations and the other data of each end stay with its connection point	Inversează sursa și destinația unei conexiuni într-un singur pas; terminațiile și celelalte date ale fiecărui capăt rămân la punctul său de conexiune
 Explain a page	Explică o pagină
 Explains the circuits and devices of a page	Explică circuitele și dispozitivele unei pagini
 Exports the project in a format of list_exports; binary formats (dwg, jt) need an output file	Exportă proiectul într-un format din list_exports; formatele binare (dwg, jt) necesită un fișier de ieșire
@@ -844,6 +845,7 @@ Offset from the symbol position in mm (default: below the symbol)	Decalaj față
 Offset of the cable tag shown at the wire from its automatic place, one point [dx, dy] in mm (no point = automatic)	Decalajul identificatorului cablului afișat la fir față de poziția automată, un punct [dx, dy] în mm (fără punct = automat)
 Offset of the core designation from its automatic place, one point [dx, dy] in mm (no point = automatic)	Decalajul denumirii firului față de poziția automată, un punct [dx, dy] în mm (fără punct = automat)
 On a page of a project template: OPTION=value, OPTION!=value, OPTION=a|b joined by & (parameters and formulas of get_template); a project started from the template leaves the page out when it does not hold. Empty: always	Pe o pagină a unui șablon de proiect: OPTION=valoare, OPTION!=valoare, OPTION=a|b, legate prin & (parametrii și formulele din get_template); un proiect pornit din șablon omite pagina când condiția nu este îndeplinită. Gol: întotdeauna
+One end of the connection, e.g. -K1:13	Un capăt al conexiunii, de ex. -K1:13
 One end, e.g. -K1:A1	Un capăt, de ex. -K1:A1
 One row per printed label instead of a count	Un rând per etichetă tipărită în locul unui număr
 Only devices on these pages (names separated by commas)	Numai dispozitivele de pe aceste pagini (nume separate prin virgule)
@@ -992,6 +994,7 @@ Potential name, e.g. L1 or +24V	Nume potențial, de ex. L1 sau +24V
 Potential {} already exists	Potențialul {} există deja
 Pre-planning (CSV)	Preplanificare (CSV)
 Pre-planning (Excel)	Preplanificare (Excel)
+Presets a connection point of a placed function as the source or the target of its connections; it wins over the project option	Setează un punct de conexiune al unei funcții plasate ca sursă sau destinație a conexiunilor sale; are prioritate față de opțiunea proiectului
 Product (-) the region gives; empty = inherited	Produsul (-) dat de regiune; gol = moștenit
 Product filter (-)	Filtru de produs (-)
 Production status	Stadiul producției
@@ -1236,6 +1239,7 @@ Smallest room kept, m² (default 1; kept with the floor plan)	Cea mai mică înc
 Smallest web at cutouts	Cea mai mică punte de material la decupaje
 Smallest web between holes	Cea mai mică punte de material între găuri
 Sorts the pages by their designation within the sections: by the levels of the page tree (all aspects without), the codes of a page aspect in the order of their definition, then by page number	Sortează paginile după denumirea lor în cadrul secțiunilor: după nivelurile arborelui paginilor (fără ele, după toate aspectele), după codurile unui aspect de pagină în ordinea definirii lor, apoi după numărul paginii
+Source of a connection: placement (the end placed first) or tag_order (the end whose device tag comes first)	Sursa unei conexiuni: placement (capătul plasat primul) sau tag_order (capătul al cărui marcaj de echipament vine primul)
 Spare terminals at the end of the strip	Borne de rezervă la capătul șirului
 Springback in percent of the angle	Revenirea elastică în procente din unghi
 Standards separated by commas, first match wins, e.g. acme, nfpa; empty: General alone; names are written in lower case and hold letters, digits, _ - . only	Standarde separate prin virgule, prima potrivire câștigă, de ex. acme, nfpa; gol: doar General; numele se scriu cu litere mici și conțin doar litere, cifre, _ - .
@@ -1424,6 +1428,7 @@ Unknown bus system: {}	Sistem de magistrală necunoscut: {}
 Unknown cable: {}	Cablu necunoscut: {}
 Unknown check: {}	Verificare necunoscută: {}
 Unknown class: {}	Clasă necunoscută: {}
+Unknown connection end: {}	Capăt de conexiune necunoscut: {}
 Unknown data type: {}	Tip de date necunoscut: {}
 Unknown direction {}: left, right, up or down	Direcție necunoscută {}: left, right, up sau down
 Unknown door hinge: {}	Parte necunoscută a balamalelor: {}
@@ -1471,6 +1476,7 @@ Unknown shield ends: {}	Capete de ecran necunoscute: {}
 Unknown side of a rack: {} (front or rear)	Parte necunoscută a unui rack: {} (front sau rear)
 Unknown side {} (socket or pin)	Parte necunoscută {} (socket sau pin)
 Unknown side: {}	Latură necunoscută: {}
+Unknown source rule: {}	Regulă de sursă necunoscută: {}
 Unknown state: {}	Stare necunoscută: {}
 Unknown station kind: {}	Tip de stație necunoscut: {}
 Unknown table: {}	Tabel necunoscut: {}
@@ -1589,6 +1595,7 @@ project, page:<name>, device:<tag>, function:<symbol id>, cable:<tag> or part:<n
 pvc or xlpe	pvc sau xlpe
 sequential, page_column, potential or format	sequential, page_column, potential sau format
 sheet_steel, stainless_steel, aluminium or plastic	sheet_steel, stainless_steel, aluminium sau plastic
+source, target or none	source (sursă), target (destinație) sau none (niciunul)
 text, multiline, integer, number, bool, choice, date, link or quantity (default text)	text, multiline, integer, number, bool, choice, date, link sau quantity (implicit text)
 tn_s, tn_c, tn_c_s, tt or it	tn_s, tn_c, tn_c_s, tt sau it
 too long	prea lung

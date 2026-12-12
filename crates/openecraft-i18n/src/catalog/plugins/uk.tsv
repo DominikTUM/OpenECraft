@@ -355,6 +355,7 @@ End brackets and end plates from the tech data of the terminal parts	Кінце�
 End holes from the bar end as a multiple of the width	Кінцеві отвори від кінця шини як кратне ширини
 End: device tag and connection point, e.g. -S1:14	Кінець: позначення пристрою та точка підключення, напр. -S1:14
 Escape route: its id as calculate_emergency_lighting shows it	Евакуаційний шлях: його id, як його показує calculate_emergency_lighting
+Exchanges source and target of a connection in one step; the terminations and the other data of each end stay with its connection point	Міняє місцями джерело і ціль з'єднання за один крок; оконцювання та інші дані кожного кінця залишаються біля його точки підключення
 Explain a page	Пояснити сторінку
 Explains the circuits and devices of a page	Пояснює кола та пристрої сторінки
 Exports the project in a format of list_exports; binary formats (dwg, jt) need an output file	Експортує проєкт в одному з форматів list_exports; для двійкових форматів (dwg, jt) потрібен вихідний файл
@@ -844,6 +845,7 @@ Offset from the symbol position in mm (default: below the symbol)	Зміщенн
 Offset of the cable tag shown at the wire from its automatic place, one point [dx, dy] in mm (no point = automatic)	Зміщення позначення кабелю біля проводу від його автоматичного місця, одна точка [dx, dy] у мм (без точки = автоматично)
 Offset of the core designation from its automatic place, one point [dx, dy] in mm (no point = automatic)	Зміщення позначення жили від його автоматичного місця, одна точка [dx, dy] у мм (без точки = автоматично)
 On a page of a project template: OPTION=value, OPTION!=value, OPTION=a|b joined by & (parameters and formulas of get_template); a project started from the template leaves the page out when it does not hold. Empty: always	На сторінці шаблону проєкту: OPTION=значення, OPTION!=значення, OPTION=a|b, з’єднані через & (параметри та формули з get_template); проєкт, створений із шаблону, виключає сторінку, якщо умова не виконується. Порожньо: завжди
+One end of the connection, e.g. -K1:13	Один кінець з'єднання, напр. -K1:13
 One end, e.g. -K1:A1	Один кінець, напр. -K1:A1
 One row per printed label instead of a count	Один рядок на кожну надруковану мітку замість кількості
 Only devices on these pages (names separated by commas)	Лише пристрої на цих сторінках (назви через кому)
@@ -992,6 +994,7 @@ Potential name, e.g. L1 or +24V	Назва потенціалу, напр. L1 а
 Potential {} already exists	Потенціал {} вже існує
 Pre-planning (CSV)	Попереднє планування (CSV)
 Pre-planning (Excel)	Попереднє планування (Excel)
+Presets a connection point of a placed function as the source or the target of its connections; it wins over the project option	Задає точку підключення розміщеної функції як джерело або ціль її з'єднань; має пріоритет над параметром проєкту
 Product (-) the region gives; empty = inherited	Виріб (-), який задає область; порожньо = успадковується
 Product filter (-)	Фільтр виробу (-)
 Production status	Стан виробництва
@@ -1236,6 +1239,7 @@ Smallest room kept, m² (default 1; kept with the floor plan)	Найменше �
 Smallest web at cutouts	Найменша перемичка біля вирізів
 Smallest web between holes	Найменша перемичка між отворами
 Sorts the pages by their designation within the sections: by the levels of the page tree (all aspects without), the codes of a page aspect in the order of their definition, then by page number	Сортує сторінки в межах розділів за їхнім позначенням: за рівнями дерева сторінок (без них за всіма аспектами), за кодами аспекту сторінки в порядку їх визначення, потім за номером сторінки
+Source of a connection: placement (the end placed first) or tag_order (the end whose device tag comes first)	Джерело з'єднання: placement (кінець, розміщений першим) або tag_order (кінець, позначення пристрою якого йде першим)
 Spare terminals at the end of the strip	Резервні клеми в кінці колодки
 Springback in percent of the angle	Пружинення у відсотках від кута
 Standards separated by commas, first match wins, e.g. acme, nfpa; empty: General alone; names are written in lower case and hold letters, digits, _ - . only	Стандарти через кому, перемагає перший збіг, напр. acme, nfpa; порожньо: лише General; назви пишуться малими літерами й містять лише літери, цифри, _ - .
@@ -1424,6 +1428,7 @@ Unknown bus system: {}	Невідома шинна система: {}
 Unknown cable: {}	Невідомий кабель: {}
 Unknown check: {}	Невідома перевірка: {}
 Unknown class: {}	Невідомий клас: {}
+Unknown connection end: {}	Невідомий кінець з'єднання: {}
 Unknown data type: {}	Невідомий тип даних: {}
 Unknown direction {}: left, right, up or down	Невідомий напрямок {}: left, right, up або down
 Unknown door hinge: {}	Невідома сторона петель: {}
@@ -1471,6 +1476,7 @@ Unknown shield ends: {}	Невідомі кінці екрана: {}
 Unknown side of a rack: {} (front or rear)	Невідома сторона стійки: {} (front або rear)
 Unknown side {} (socket or pin)	Невідомий бік {} (socket або pin)
 Unknown side: {}	Невідома сторона: {}
+Unknown source rule: {}	Невідоме правило джерела: {}
 Unknown state: {}	Невідомий стан: {}
 Unknown station kind: {}	Невідомий вид станції: {}
 Unknown table: {}	Невідома таблиця: {}
@@ -1589,6 +1595,7 @@ project, page:<name>, device:<tag>, function:<symbol id>, cable:<tag> or part:<n
 pvc or xlpe	pvc або xlpe
 sequential, page_column, potential or format	sequential, page_column, potential або format
 sheet_steel, stainless_steel, aluminium or plastic	sheet_steel, stainless_steel, aluminium або plastic
+source, target or none	source (джерело), target (ціль) або none (немає)
 text, multiline, integer, number, bool, choice, date, link or quantity (default text)	text, multiline, integer, number, bool, choice, date, link або quantity (за замовчуванням text)
 tn_s, tn_c, tn_c_s, tt or it	tn_s, tn_c, tn_c_s, tt або it
 too long	задовга

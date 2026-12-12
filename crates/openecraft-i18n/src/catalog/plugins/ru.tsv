@@ -355,6 +355,7 @@ End brackets and end plates from the tech data of the terminal parts	Конце�
 End holes from the bar end as a multiple of the width	Концевые отверстия от конца шины как кратное ширины
 End: device tag and connection point, e.g. -S1:14	Конец: обозначение устройства и точка подключения, например -S1:14
 Escape route: its id as calculate_emergency_lighting shows it	Эвакуационный путь: его id, как его показывает calculate_emergency_lighting
+Exchanges source and target of a connection in one step; the terminations and the other data of each end stay with its connection point	Меняет местами источник и цель соединения за один шаг; оконцевания и другие данные каждого конца остаются у его точки подключения
 Explain a page	Объяснить лист
 Explains the circuits and devices of a page	Объясняет цепи и устройства листа
 Exports the project in a format of list_exports; binary formats (dwg, jt) need an output file	Экспортирует проект в формат из list_exports; для двоичных форматов (dwg, jt) требуется выходной файл
@@ -844,6 +845,7 @@ Offset from the symbol position in mm (default: below the symbol)	Смещени
 Offset of the cable tag shown at the wire from its automatic place, one point [dx, dy] in mm (no point = automatic)	Смещение обозначения кабеля у провода от его автоматического места, одна точка [dx, dy] в мм (без точки = автоматически)
 Offset of the core designation from its automatic place, one point [dx, dy] in mm (no point = automatic)	Смещение обозначения жилы от его автоматического места, одна точка [dx, dy] в мм (без точки = автоматически)
 On a page of a project template: OPTION=value, OPTION!=value, OPTION=a|b joined by & (parameters and formulas of get_template); a project started from the template leaves the page out when it does not hold. Empty: always	На листе шаблона проекта: OPTION=значение, OPTION!=значение, OPTION=a|b, соединённые через & (параметры и формулы из get_template); проект, созданный из шаблона, исключает лист, если условие не выполняется. Пусто: всегда
+One end of the connection, e.g. -K1:13	Один конец соединения, например -K1:13
 One end, e.g. -K1:A1	Один конец, например -K1:A1
 One row per printed label instead of a count	Одна строка на каждый печатаемый маркер вместо количества
 Only devices on these pages (names separated by commas)	Только устройства на этих листах (имена через запятую)
@@ -992,6 +994,7 @@ Potential name, e.g. L1 or +24V	Имя потенциала, например L1
 Potential {} already exists	Потенциал {} уже существует
 Pre-planning (CSV)	Предварительное планирование (CSV)
 Pre-planning (Excel)	Предварительное планирование (Excel)
+Presets a connection point of a placed function as the source or the target of its connections; it wins over the project option	Задаёт точку подключения размещённой функции как источник или цель её соединений; имеет приоритет над параметром проекта
 Product (-) the region gives; empty = inherited	Изделие (-), задаваемое областью; пусто = наследуется
 Product filter (-)	Фильтр продукта (-)
 Production status	Состояние производства
@@ -1236,6 +1239,7 @@ Smallest room kept, m² (default 1; kept with the floor plan)	Наименьше
 Smallest web at cutouts	Минимальная перемычка у вырезов
 Smallest web between holes	Минимальная перемычка между отверстиями
 Sorts the pages by their designation within the sections: by the levels of the page tree (all aspects without), the codes of a page aspect in the order of their definition, then by page number	Сортирует листы внутри разделов по их обозначению: по уровням дерева листов (без них по всем аспектам), по кодам аспекта листа в порядке их определения, затем по номеру листа
+Source of a connection: placement (the end placed first) or tag_order (the end whose device tag comes first)	Источник соединения: placement (конец, размещённый первым) или tag_order (конец, обозначение устройства которого идёт первым)
 Spare terminals at the end of the strip	Резервные клеммы в конце колодки
 Springback in percent of the angle	Пружинение в процентах от угла
 Standards separated by commas, first match wins, e.g. acme, nfpa; empty: General alone; names are written in lower case and hold letters, digits, _ - . only	Стандарты через запятую, побеждает первое совпадение, напр. acme, nfpa; пусто: только General; имена пишутся строчными буквами и содержат только буквы, цифры, _ - .
@@ -1424,6 +1428,7 @@ Unknown bus system: {}	Неизвестная шинная система: {}
 Unknown cable: {}	Неизвестный кабель: {}
 Unknown check: {}	Неизвестная проверка: {}
 Unknown class: {}	Неизвестный класс: {}
+Unknown connection end: {}	Неизвестный конец соединения: {}
 Unknown data type: {}	Неизвестный тип данных: {}
 Unknown direction {}: left, right, up or down	Неизвестное направление {}: left, right, up или down
 Unknown door hinge: {}	Неизвестная сторона петель: {}
@@ -1471,6 +1476,7 @@ Unknown shield ends: {}	Неизвестные концы экрана: {}
 Unknown side of a rack: {} (front or rear)	Неизвестная сторона стойки: {} (front или rear)
 Unknown side {} (socket or pin)	Неизвестная сторона {} (socket или pin)
 Unknown side: {}	Неизвестная сторона: {}
+Unknown source rule: {}	Неизвестное правило источника: {}
 Unknown state: {}	Неизвестное состояние: {}
 Unknown station kind: {}	Неизвестный вид станции: {}
 Unknown table: {}	Неизвестная таблица: {}
@@ -1589,6 +1595,7 @@ project, page:<name>, device:<tag>, function:<symbol id>, cable:<tag> or part:<n
 pvc or xlpe	pvc или xlpe
 sequential, page_column, potential or format	sequential, page_column, potential или format
 sheet_steel, stainless_steel, aluminium or plastic	sheet_steel, stainless_steel, aluminium или plastic
+source, target or none	source (источник), target (цель) или none (нет)
 text, multiline, integer, number, bool, choice, date, link or quantity (default text)	text, multiline, integer, number, bool, choice, date, link или quantity (по умолчанию text)
 tn_s, tn_c, tn_c_s, tt or it	tn_s, tn_c, tn_c_s, tt или it
 too long	слишком длинная

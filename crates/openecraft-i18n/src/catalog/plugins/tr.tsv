@@ -355,6 +355,7 @@ End brackets and end plates from the tech data of the terminal parts	Klemens par
 End holes from the bar end as a multiple of the width	Genişliğin katı olarak bara ucundan uç delikleri
 End: device tag and connection point, e.g. -S1:14	Bitiş: cihaz etiketi ve bağlantı noktası, ör. -S1:14
 Escape route: its id as calculate_emergency_lighting shows it	Kaçış yolu: calculate_emergency_lighting'in gösterdiği şekliyle kimliği
+Exchanges source and target of a connection in one step; the terminations and the other data of each end stay with its connection point	Bir bağlantının kaynağını ve hedefini tek adımda değiştirir; her ucun sonlandırmaları ve diğer verileri bağlantı noktasında kalır
 Explain a page	Sayfayı açıkla
 Explains the circuits and devices of a page	Bir sayfanın devrelerini ve cihazlarını açıklar
 Exports the project in a format of list_exports; binary formats (dwg, jt) need an output file	Projeyi list_exports formatlarından birinde dışa aktarır; ikili formatlar (dwg, jt) için çıktı dosyası gerekir
@@ -844,6 +845,7 @@ Offset from the symbol position in mm (default: below the symbol)	Sembol konumun
 Offset of the cable tag shown at the wire from its automatic place, one point [dx, dy] in mm (no point = automatic)	Telde gösterilen kablo etiketinin otomatik yerinden kayması, bir nokta [dx, dy] mm cinsinden (nokta yok = otomatik)
 Offset of the core designation from its automatic place, one point [dx, dy] in mm (no point = automatic)	Damar tanımının otomatik yerinden kayması, bir nokta [dx, dy] mm cinsinden (nokta yok = otomatik)
 On a page of a project template: OPTION=value, OPTION!=value, OPTION=a|b joined by & (parameters and formulas of get_template); a project started from the template leaves the page out when it does not hold. Empty: always	Bir proje şablonunun sayfasında: & ile birleştirilen OPTION=değer, OPTION!=değer, OPTION=a|b (get_template parametreleri ve formülleri); şablondan başlatılan bir proje, koşul sağlanmadığında sayfayı dışarıda bırakır. Boş: her zaman
+One end of the connection, e.g. -K1:13	Bağlantının bir ucu, örn. -K1:13
 One end, e.g. -K1:A1	Bir uç, ör. -K1:A1
 One row per printed label instead of a count	Sayı yerine yazdırılan her etiket için bir satır
 Only devices on these pages (names separated by commas)	Yalnızca bu sayfalardaki cihazlar (adlar virgülle ayrılmış)
@@ -992,6 +994,7 @@ Potential name, e.g. L1 or +24V	Potansiyel adı, ör. L1 veya +24V
 Potential {} already exists	Potansiyel {} zaten var
 Pre-planning (CSV)	Ön planlama (CSV)
 Pre-planning (Excel)	Ön planlama (Excel)
+Presets a connection point of a placed function as the source or the target of its connections; it wins over the project option	Yerleştirilmiş bir fonksiyonun bağlantı noktasını bağlantılarının kaynağı veya hedefi olarak ayarlar; proje seçeneğinden önceliklidir
 Product (-) the region gives; empty = inherited	Bölgenin verdiği ürün (-); boş = devralınır
 Product filter (-)	Ürün filtresi (-)
 Production status	Üretim durumu
@@ -1236,6 +1239,7 @@ Smallest room kept, m² (default 1; kept with the floor plan)	Korunan en küçü
 Smallest web at cutouts	Kesimlerdeki en küçük ara
 Smallest web between holes	Delikler arası en küçük ara
 Sorts the pages by their designation within the sections: by the levels of the page tree (all aspects without), the codes of a page aspect in the order of their definition, then by page number	Sayfaları bölümler içinde tanımlarına göre sıralar: sayfa ağacının seviyelerine göre (seviye yoksa tüm yönlere göre), bir sayfa yönünün kodlarına tanımlanma sırasıyla, ardından sayfa numarasına göre
+Source of a connection: placement (the end placed first) or tag_order (the end whose device tag comes first)	Bir bağlantının kaynağı: placement (ilk yerleştirilen uç) veya tag_order (cihaz etiketi önce gelen uç)
 Spare terminals at the end of the strip	Şeridin sonundaki yedek klemensler
 Springback in percent of the angle	Açının yüzdesi olarak geri esneme
 Standards separated by commas, first match wins, e.g. acme, nfpa; empty: General alone; names are written in lower case and hold letters, digits, _ - . only	Virgülle ayrılmış standartlar, ilk eşleşme kazanır, ör. acme, nfpa; boş: yalnızca General; adlar küçük harfle yazılır ve yalnızca harf, rakam, _ - . içerir
@@ -1424,6 +1428,7 @@ Unknown bus system: {}	Bilinmeyen bus sistemi: {}
 Unknown cable: {}	Bilinmeyen kablo: {}
 Unknown check: {}	Bilinmeyen kontrol: {}
 Unknown class: {}	Bilinmeyen sınıf: {}
+Unknown connection end: {}	Bilinmeyen bağlantı ucu: {}
 Unknown data type: {}	Bilinmeyen veri türü: {}
 Unknown direction {}: left, right, up or down	Bilinmeyen yön {}: left, right, up veya down
 Unknown door hinge: {}	Bilinmeyen menteşe tarafı: {}
@@ -1471,6 +1476,7 @@ Unknown shield ends: {}	Bilinmeyen ekran uçları: {}
 Unknown side of a rack: {} (front or rear)	Bilinmeyen rack tarafı: {} (front veya rear)
 Unknown side {} (socket or pin)	Bilinmeyen taraf {} (socket veya pin)
 Unknown side: {}	Bilinmeyen taraf: {}
+Unknown source rule: {}	Bilinmeyen kaynak kuralı: {}
 Unknown state: {}	Bilinmeyen durum: {}
 Unknown station kind: {}	Bilinmeyen istasyon türü: {}
 Unknown table: {}	Bilinmeyen tablo: {}
@@ -1589,6 +1595,7 @@ project, page:<name>, device:<tag>, function:<symbol id>, cable:<tag> or part:<n
 pvc or xlpe	pvc veya xlpe
 sequential, page_column, potential or format	sequential, page_column, potential veya format
 sheet_steel, stainless_steel, aluminium or plastic	sheet_steel, stainless_steel, aluminium veya plastic
+source, target or none	source (kaynak), target (hedef) veya none (yok)
 text, multiline, integer, number, bool, choice, date, link or quantity (default text)	text, multiline, integer, number, bool, choice, date, link veya quantity (varsayılan text)
 tn_s, tn_c, tn_c_s, tt or it	tn_s, tn_c, tn_c_s, tt veya it
 too long	çok uzun

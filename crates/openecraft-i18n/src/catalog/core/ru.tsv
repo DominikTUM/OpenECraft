@@ -1235,6 +1235,7 @@ New own item of the visual inspection	Новый собственный пунк
 Nibbling	Высечка
 No blind is \"{}\": {}	Жалюзи не бывает \"{}\": {}
 No client number is left for this working copy	Для этой рабочей копии не осталось свободного номера клиента
+No connection between {} and {}	Нет соединения между {} и {}
 No connection {}	Нет соединения {}
 No core {} on cable {}	Нет жилы {} в кабеле {}
 No devices to add to the single-line diagram	Нет устройств для добавления на однолинейную схему
@@ -2044,7 +2045,6 @@ Tanks	Ёмкости
 Tap	Метчик
 Tapped hole	Резьбовое отверстие
 Tapping	Нарезание резьбы
-Target	Цель
 Task area {}	Рабочая зона {}
 Task areas	Рабочие зоны
 Task areas that do not reach their values: {}	Рабочие зоны, не достигающие своих значений: {}
@@ -2563,6 +2563,7 @@ yellow	жёлтый
 {} (set on another wire of this connection)	{} (задано на другом проводе этого соединения)
 {} ({}) is not connected to the equipotential bonding	{} ({}) не подключён к системе уравнивания потенциалов
 {} and {} are not selective	{} и {} не селективны
+{} and {} join more than one connection	{} и {} соединяют более одного соединения
 {} busbar systems have no short-circuit withstand data	{} систем сборных шин не имеют данных о стойкости к короткому замыканию
 {} cannot be changed	{} нельзя изменить
 {} cannot be removed	{} нельзя удалить
@@ -2614,6 +2615,7 @@ yellow	жёлтый
 {} is not a busbar machine	{} не является станком для обработки шин
 {} is not a column of the report	{} не является столбцом отчёта
 {} is not a column of the scheme	{} не является столбцом схемы
+{} is not a connection point, e.g. -K1:13	{} не является точкой подключения, например -K1:13
 {} is not a name	{} не является именем
 {} is not a number	{} не является числом
 {} is not a property of {}	{} не является свойством {}

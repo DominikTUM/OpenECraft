@@ -1205,6 +1205,7 @@ Neutral conductors must be light blue (IEC 60204-1, 13.2.3)	中性線は水色�
 New own item of the visual inspection	目視点検の新しい独自項目
 Nibbling	ニブリング
 No blind is \"{}\": {}	ブラインド \"{}\" はありません: {}
+No connection between {} and {}	{} と {} の間に接続がありません
 No connection {}	接続 {} はありません
 No core {} on cable {}	ケーブル {1} に心線 {0} がありません
 No devices to add to the single-line diagram	単線結線図に追加するデバイスはありません
@@ -2002,7 +2003,6 @@ Tanks	タンク
 Tap	タップ
 Tapped hole	タップ穴
 Tapping	タップ加工
-Target	接続先
 Task area {}	作業領域 {}
 Task areas	作業領域
 Task areas that do not reach their values: {}	値に達していない作業領域: {}
@@ -2504,6 +2504,7 @@ yellow	黄
 {} (set on another wire of this connection)	{} (この接続の別の電線で設定)
 {} ({}) is not connected to the equipotential bonding	{} ({}) は等電位ボンディングに接続されていません
 {} and {} are not selective	{} と {} は選択遮断されません
+{} and {} join more than one connection	{} と {} は複数の接続を結んでいます
 {} cannot be changed	{} は変更できません
 {} cannot be removed	{} は削除できません
 {} cannot be renamed	{} の名前は変更できません
@@ -2552,6 +2553,7 @@ yellow	黄
 {} is not a busbar machine	{} はブスバー加工機ではありません
 {} is not a column of the report	{} はレポートの列ではありません
 {} is not a column of the scheme	{} はスキームの列ではありません
+{} is not a connection point, e.g. -K1:13	{} は接続点ではありません。例：-K1:13
 {} is not a name	{} は名前ではありません
 {} is not a number	{} は数値ではありません
 {} is not a property of {}	{} は {} のプロパティではありません

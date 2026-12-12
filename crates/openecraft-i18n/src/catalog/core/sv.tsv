@@ -1235,6 +1235,7 @@ New own item of the visual inspection	Ny egen punkt i den okulära besiktningen
 Nibbling	Nibbling
 No blind is \"{}\": {}	Inget solskydd är \"{}\": {}
 No client number is left for this working copy	Inget klientnummer finns kvar för denna arbetskopia
+No connection between {} and {}	Ingen förbindelse mellan {} och {}
 No connection {}	Ingen förbindelse {}
 No core {} on cable {}	Ingen ledare {} i kabeln {}
 No devices to add to the single-line diagram	Inga apparater att lägga till i enlinjeschemat
@@ -2044,7 +2045,6 @@ Tanks	Tankar
 Tap	Gängtapp
 Tapped hole	Gängat hål
 Tapping	Gängning
-Target	Mål
 Task area {}	Synuppgiftsområde {}
 Task areas	Synuppgiftsområden
 Task areas that do not reach their values: {}	Synuppgiftsområden som inte når sina värden: {}
@@ -2563,6 +2563,7 @@ yellow	gul
 {} (set on another wire of this connection)	{} (angiven på en annan ledning i den här förbindelsen)
 {} ({}) is not connected to the equipotential bonding	{} ({}) är inte ansluten till potentialutjämningen
 {} and {} are not selective	{} och {} är inte selektiva
+{} and {} join more than one connection	{} och {} förenar mer än en förbindelse
 {} busbar systems have no short-circuit withstand data	{} samlingsskensystem saknar uppgifter om kortslutningshållfasthet
 {} cannot be changed	{} kan inte ändras
 {} cannot be removed	{} kan inte tas bort
@@ -2614,6 +2615,7 @@ yellow	gul
 {} is not a busbar machine	{} är inte en skenbearbetningsmaskin
 {} is not a column of the report	{} är ingen kolumn i rapporten
 {} is not a column of the scheme	{} är ingen kolumn i schemat
+{} is not a connection point, e.g. -K1:13	{} är ingen anslutningspunkt, t.ex. -K1:13
 {} is not a name	{} är inget namn
 {} is not a number	{} är inget tal
 {} is not a property of {}	{} är inte en egenskap för {}

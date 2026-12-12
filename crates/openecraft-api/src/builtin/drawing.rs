@@ -114,6 +114,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("tee", Kind::Str, tr_const!("T-connections: dot, large_dot or none")),
             optional("reroute", Kind::Bool, tr_const!("Route the connections of moved items anew: shortest way with the fewest bends and crossings")),
             optional("warn_moved", Kind::Bool, tr_const!("Moving a device leaves its lines and lists a warning per line instead of reconnecting them with corners")),
+            optional("source_by", Kind::Str, tr_const!("Source of a connection: placement (the end placed first) or tag_order (the end whose device tag comes first)")),
         ],
         run: |c, a| c.edit(|p| wire_settings(p, a)),
     },
@@ -1729,7 +1730,12 @@ fn wire_settings(prj: &mut Project, a: &Args) -> Result<Value, String> {
     if let Some(v) = a.value("reroute").and_then(Value::as_bool) {
         s.reroute = v;
     }
-    Ok(json!({ "jump": s.jump.key(), "jump_wire": s.jump_wire.key(), "tee": s.tee.key(), "reroute": s.reroute, "warn_moved": warn_moved }))
+    if let Some(k) = a.str("source_by") {
+        s.source_by = SourceBy::from_key(k).ok_or_else(|| tr_fmt!("Unknown source rule: {}", k))?;
+        openecraft_core::netlist::ends::align_routes(prj);
+    }
+    let s = &prj.wire_settings;
+    Ok(json!({ "jump": s.jump.key(), "jump_wire": s.jump_wire.key(), "tee": s.tee.key(), "reroute": s.reroute, "warn_moved": warn_moved, "source_by": s.source_by.key() }))
 }
 
 fn align_items(prj: &mut Project, a: &Args) -> Result<Value, String> {

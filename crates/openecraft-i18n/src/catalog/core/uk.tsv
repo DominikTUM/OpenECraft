@@ -1235,6 +1235,7 @@ New own item of the visual inspection	Новий власний пункт ог�
 Nibbling	Висічка
 No blind is \"{}\": {}	Немає сонцезахисту \"{}\": {}
 No client number is left for this working copy	Для цієї робочої копії не залишилося вільного номера клієнта
+No connection between {} and {}	Немає з'єднання між {} і {}
 No connection {}	Немає з’єднання {}
 No core {} on cable {}	Немає жили {} у кабелі {}
 No devices to add to the single-line diagram	Немає пристроїв для додавання до однолінійної схеми
@@ -2044,7 +2045,6 @@ Tanks	Ємності
 Tap	Мітчик
 Tapped hole	Різьбовий отвір
 Tapping	Нарізання різьби
-Target	Ціль
 Task area {}	Зона зорової задачі {}
 Task areas	Зони зорової задачі
 Task areas that do not reach their values: {}	Зони зорової задачі, які не досягають своїх значень: {}
@@ -2563,6 +2563,7 @@ yellow	жовтий
 {} (set on another wire of this connection)	{} (задано на іншому проводі цього з’єднання)
 {} ({}) is not connected to the equipotential bonding	{} ({}) не підключено до системи вирівнювання потенціалів
 {} and {} are not selective	{} і {} не селективні
+{} and {} join more than one connection	{} і {} з'єднують більше ніж одне з'єднання
 {} busbar systems have no short-circuit withstand data	{} систем збірних шин не мають даних про стійкість до короткого замикання
 {} cannot be changed	{} не можна змінити
 {} cannot be removed	{} не можна вилучити
@@ -2614,6 +2615,7 @@ yellow	жовтий
 {} is not a busbar machine	{} не є верстатом для обробки шин
 {} is not a column of the report	{} не є стовпцем звіту
 {} is not a column of the scheme	{} не є стовпцем схеми
+{} is not a connection point, e.g. -K1:13	{} не є точкою підключення, наприклад -K1:13
 {} is not a name	{} не є іменем
 {} is not a number	{} не є числом
 {} is not a property of {}	{} не є властивістю {}
