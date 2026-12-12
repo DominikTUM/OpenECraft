@@ -287,6 +287,7 @@ B{}: {}° edgewise to the lower edge, R {} mm, at {} mm	B{}: {}° hochkant zur u
 B{}: {}° edgewise to the upper edge, R {} mm, at {} mm	B{}: {}° hochkant zur oberen Kante, R {} mm, bei {} mm	B{} : {}° sur chant vers le bord supérieur, R {} mm, à {} mm	B{}: {}° de canto hacia el borde superior, R {} mm, a {} mm
 B{}: {}° up, R {} mm, at {} mm	B{}: {}° nach oben, R {} mm, bei {} mm	B{} : {}° vers le haut, R {} mm, à {} mm	B{}: {}° hacia arriba, R {} mm, a {} mm
 CEE socket outlet, three-phase	CEE-Steckdose, Drehstrom	Prise CEE triphasée	Toma CEE trifásica
+CH (Switzerland)	CH (Schweiz)	CH (Suisse)	CH (Suiza)
 CPU	CPU	CPU	CPU
 Cable bridge	Kabelbrücke	Passerelle de câbles	Puente de cables
 Cable connection diagram	Kabelanschlussplan	Plan de raccordement des câbles	Esquema de conexión de cables
@@ -1406,6 +1407,7 @@ Mounting type	Befestigungsart	Type de fixation	Tipo de montaje
 Multi-line text	Mehrzeiliger Text	Texte multiligne	Texto de varias líneas
 Multilingual text	Mehrsprachiger Text	Texte multilingue	Texto multilingüe
 N terminal	N-Klemme	Borne N	Borne N
+N terminal, square (CH)	N-Klemme, quadratisch (CH)	Borne N, carrée (CH)	Borne N, cuadrado (CH)
 NC contact (NFPA)	Öffner (NFPA)	Contact NF (NFPA)	Contacto NC (NFPA)
 NC contact K (GOST)	Öffner K (GOST)	Contact NF K (GOST)	Contacto NC K (GOST)
 NC contact KA (GB)	Öffner KA (GB)	Contact NF KA (GB)	Contacto NC KA (GB)
@@ -1656,6 +1658,7 @@ PDM	PDM	PDM	PDM
 PDM documents and metadata (JSON)	PDM-Dokumente und Metadaten (JSON)	Documents et métadonnées PDM (JSON)	Documentos y metadatos PDM (JSON)
 PE	PE	PE	PE
 PE terminal	PE-Klemme	Borne PE	Borne PE
+PE terminal, square (CH)	PE-Klemme, quadratisch (CH)	Borne PE, carrée (CH)	Borne PE, cuadrado (CH)
 PFHd	PFHd	PFHd	PFHd
 PFHd (1/h)	PFHd (1/h)	PFHd (1/h)	PFHd (1/h)
 PLC analog input	SPS-Analogeingang	Entrée analogique API	Entrada analógica PLC
@@ -2413,6 +2416,8 @@ Terminal strip data of {} without terminals	Klemmleistendaten von {} ohne Klemme
 Terminal strip overview	Klemmenleistenübersicht	Vue d'ensemble des borniers	Vista general de regletas
 Terminal strips and PLC addresses	Klemmenleisten und SPS-Adressen	Borniers et adresses API	Regleteros y direcciones de PLC
 Terminal with four connection points	Klemme mit vier Anschlusspunkten	Borne à quatre points de raccordement	Borna con cuatro puntos de conexión
+Terminal with four connection points, square (CH)	Klemme mit vier Anschlusspunkten, quadratisch (CH)	Borne à quatre points de raccordement, carrée (CH)	Borna con cuatro puntos de conexión, cuadrada (CH)
+Terminal, square (CH)	Klemme, quadratisch (CH)	Borne, carrée (CH)	Borne, cuadrado (CH)
 Termination (from)	Abschluss (von)	Terminaison (de)	Terminación (desde)
 Termination (to)	Abschluss (nach)	Terminaison (à)	Terminación (hasta)
 Test or derivation (10.10.2, 10.10.3)	Prüfung oder Ableitung (10.10.2, 10.10.3)	Essai ou dérivation (10.10.2, 10.10.3)	Ensayo o derivación (10.10.2, 10.10.3)
