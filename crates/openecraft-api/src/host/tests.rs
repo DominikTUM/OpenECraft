@@ -458,6 +458,7 @@ mod released_pages {
         let e = rename(&p, &mut h, &mut prj, &tag, false).unwrap_err();
         assert_eq!(e, ops::rename_released(&before, &tag).command_message());
         assert!(e.contains("start_revision") && on.iter().all(|n| e.contains(n.as_str())), "{e}");
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Locked);
         assert_eq!(ops::rename_released(&before, &tag).names, on);
         assert_eq!(prj, before);
         assert_eq!(h.undo_steps(), 0);
@@ -815,6 +816,23 @@ fn a_command_whose_ops_do_not_fit_the_committed_project_is_taken_back() {
     assert!(prj == pending && h.undo_steps() == 0, "the command is taken back, no step");
 }
 
+/// The errors of built-in commands carry their kind (roadmap F24.5); one that fails for another reason is `failed`.
+#[test]
+fn command_errors_carry_their_kind() {
+    let p = Plugins::new(Vec::<String>::new());
+    let mut prj = demo_project();
+    let (first, second) = (prj.pages[0].name.clone(), prj.pages[1].name.clone());
+    let mut kind = |name: &str, a: Value| {
+        let e = p.run(p.command(name).unwrap(), &mut prj, &args(a)).unwrap_err();
+        crate::kind_of(&e)
+    };
+    assert_eq!(kind("rename_device", json!({ "tag": "-NOPE", "new_tag": "-K99" })), crate::ErrorKind::NotFound);
+    assert_eq!(kind("set_page", json!({ "page": first, "name": second })), crate::ErrorKind::NameConflict);
+    assert_eq!(kind("set_page", json!({ "page": first, "scale": 0.0 })), crate::ErrorKind::OutOfRange);
+    assert_eq!(kind("set_page", json!({ "page": first, "name": "" })), crate::ErrorKind::Failed);
+    assert_eq!(kind("set_page", json!({ "page": first, "nonsense": 1 })), crate::ErrorKind::NotFound, "an unknown parameter");
+}
+
 /// A local check with an entry per page that writes down the pages it is asked about, and a global
 /// check: one message per page with a description, and one without a target.
 struct Scoped(std::sync::Arc<std::sync::Mutex<Vec<usize>>>, std::sync::Arc<std::sync::atomic::AtomicUsize>);
@@ -1033,5 +1051,29 @@ mod batches {
         let e = p.batch(&[json!({ "command": "add_text", "args": { "page": page } })]).err().expect("refused");
         assert!(e.contains("Step 0 "), "{e}");
         assert!(p.batch(&[json!({ "command": "no_such_command" })]).err().expect("refused").contains("no_such_command"));
+    }
+
+    /// A batch that fails names the kind of the error of its step (roadmap F24.5), also when it is refused before any runs.
+    #[test]
+    fn a_failing_batch_has_the_kind_of_its_step() {
+        let p = Plugins::new(Vec::<String>::new());
+        let mut prj = demo_project();
+        let page = prj.pages[schematic(&prj)].name.clone();
+        let mut h = History::new(&prj);
+        let mut run = |last: Value| {
+            let mut steps = texts(&page, 3);
+            steps.push(last);
+            let batch = p.batch(&steps).unwrap();
+            let e = p.run_batch(&batch, &mut h, &mut prj, EngineOrigin::Mcp, false, false).unwrap_err();
+            assert!(e.contains("Step 3 "), "{e}");
+            crate::kind_of(&e)
+        };
+        assert_eq!(run(json!({ "command": "rename_device", "args": { "tag": "-NOPE", "new_tag": "-K99" } })), crate::ErrorKind::NotFound);
+        assert_eq!(run(json!({ "command": "set_page", "args": { "page": page, "scale": 0.0 } })), crate::ErrorKind::OutOfRange);
+        assert_eq!(run(json!({ "command": "set_page", "args": { "page": page, "name": "" } })), crate::ErrorKind::Failed);
+        let refused = |step: Value| crate::kind_of(&p.batch(&[step]).err().expect("refused"));
+        assert_eq!(refused(json!({ "command": "no_such_command" })), crate::ErrorKind::NotFound);
+        assert_eq!(refused(json!({ "command": "add_text", "args": { "page": page, "nonsense": 1 } })), crate::ErrorKind::NotFound);
+        assert_eq!(refused(json!({ "args": {} })), crate::ErrorKind::Failed);
     }
 }

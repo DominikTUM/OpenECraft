@@ -534,6 +534,43 @@ Nutzung durch den Agenten für Sie in Ordnung ist.
 ein ausgearbeitetes Beispiel mit seinem Protokoll, Beispiel-Prompts und der Einrichtung
 weiterer Clients.
 
+## Fehlercodes und die Protokolldatei
+
+Ein Befehl, der fehlschlägt, nennt die Art seines Fehlers mit einem Code, für Skripte und
+Agenten; die Meldung bleibt, wie sie war, und folgt der Sprache, der Code wird nicht
+übersetzt. Die Kommandozeile endet mit dem Exit-Status des Codes (die Meldung wie bisher auf
+stderr), der MCP-Server gibt den Code im strukturierten Inhalt des fehlgeschlagenen
+Werkzeugaufrufs an (`"structuredContent": {"code": "not_found", "message": "…"}`, neben dem
+Text), und ein Plugin nennt ihn in seiner Antwort (`"code"`, siehe
+[Plugins](plugins.md#protokoll)).
+
+| Code | Exit-Status | Bedeutung |
+| --- | --- | --- |
+| `failed` | 1 | jeder andere Fehler |
+| `locked` | 10 | freigegebene, geschützte oder erzeugte Seiten und Objekte, eine von einem anderen Benutzer gesperrte Seite |
+| `name_conflict` | 11 | der Name ist vergeben |
+| `not_found` | 12 | kein Objekt, Element, Befehl oder Werkzeug mit diesem Namen oder dieser ID, oder ein unbekannter Parameter oder Wert eines Parameters |
+| `refused` | 13 | nicht erlaubt: die Rechte des Benutzers (ein Server antwortete mit 401 oder 403), eine Datei außerhalb des Ordners des MCP-Servers, eine Änderung im Modus *Fragen* des Editors, ein Aufruf, den der Benutzer des Editors nicht erlaubte |
+| `out_of_range` | 14 | ein Wert außerhalb seines Bereichs |
+| `needs_upgrade` | 15 | die Datei oder das Plugin wurde für eine neuere Version geschrieben |
+| `cancelled` | 16 | angehalten, bevor es fertig war: ein Plugin, das nicht rechtzeitig antwortete, eine Anfrage, die der Benutzer des Editors anhielt |
+
+`OPENECRAFT_LOG` nennt eine Protokolldatei der Kommandozeile und des MCP-Servers: Sie erhält
+Namen und Code jedes fehlgeschlagenen Befehls und die Panics (auch fehlgeschlagene
+Debug-Asserts), je eine Zeile mit Zeit (UTC), Stufe, Modul und Meldung. `OPENECRAFT_TRACE`
+fügt die Traces der Module von OpenECraft hinzu, die es durch Kommas getrennt aufführt
+(`tools`: jeder Werkzeugaufruf mit den Namen seiner Parameter und der Meldung eines Fehlers,
+`session`: geöffnete Projekte, `mcp`: die Nachrichten; `*` alle). Die Traces nennen
+Parameter, nicht ihre Werte, doch die Meldung eines Fehlers kann einen abgelehnten Wert
+wiederholen; andere Crates (etwa der HTTP-Client, der Tokens schreiben würde) werden nie
+aufgezeichnet. Eine Protokolldatei von 10 MB wird nach `<Datei>.old` verschoben (die vorige
+wird ersetzt) und neu begonnen.
+
+```bash
+OPENECRAFT_LOG=cli.log OPENECRAFT_TRACE=tools,session openecraft-cli -p pump.oec rename_device --tag -K9 --new_tag -K10
+echo $?   # 12: not_found
+```
+
 ## Plugins
 
 Plugins fügen dem Editor (Registerkarte *Plugins*: *Plugin-Befehle* listet jeden Befehl

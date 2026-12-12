@@ -480,6 +480,41 @@ working directory (and with a parts server token) you are fine with the agent us
 [Let an AI agent draw your schematic](launch/ai/README.md) has a worked example with
 its transcript, example prompts and the setup of more clients.
 
+## Error codes and the log file
+
+A command that fails names the kind of its error with a code, for scripts and agents; the
+message stays as it was and follows the language, the code is not translated. The command
+line ends with the exit status of the code (the message on stderr as before), the MCP
+server gives the code in the structured content of the failed tool call
+(`"structuredContent": {"code": "not_found", "message": "…"}`, beside the text), and a
+plugin names it in its answer (`"code"`, see [plugins](plugins.md#protocol)).
+
+| Code | Exit status | Meaning |
+| --- | --- | --- |
+| `failed` | 1 | any other error |
+| `locked` | 10 | released, protected or generated pages and objects, a page locked by another user |
+| `name_conflict` | 11 | the name is taken |
+| `not_found` | 12 | no object, item, command or tool of that name or id, or an unknown parameter or value of one |
+| `refused` | 13 | not allowed: the rights of the user (a server answered 401 or 403), a file outside the folder of the MCP server, a change in the editor's *Ask* mode, a call the user of the editor did not allow |
+| `out_of_range` | 14 | a value outside its range |
+| `needs_upgrade` | 15 | the file or plugin was written for a newer version |
+| `cancelled` | 16 | stopped before it was done: a plugin that did not answer in time, a request the user of the editor stopped |
+
+`OPENECRAFT_LOG` names a log file of the command line and the MCP server: it gets the
+name and code of every failed command and the panics (failed debug asserts too), one line
+each with the time (UTC), level, module and message. `OPENECRAFT_TRACE` adds the traces of
+the modules of OpenECraft it lists, separated by commas (`tools`: every tool call with the
+names of its parameters and the message of a failure, `session`: projects opened, `mcp`:
+the messages; `*` all of them). The traces name parameters, not their values, but the
+message of an error may repeat a value it refuses; other crates (such as the HTTP client,
+which would write tokens) are never traced. A log file of 10 MB is moved to `<file>.old`
+(replacing the one before) and started again.
+
+```bash
+OPENECRAFT_LOG=cli.log OPENECRAFT_TRACE=tools,session openecraft-cli -p pump.oec rename_device --tag -K9 --new_tag -K10
+echo $?   # 12: not_found
+```
+
 ## Plugins
 
 Plugins add commands, checks, reports and exports to the editor (*Plugins* tab: *Plugin

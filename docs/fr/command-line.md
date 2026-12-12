@@ -531,6 +531,42 @@ l'agent vous convient.
 [Laissez un agent IA dessiner votre schéma](../launch/ai/README.md) contient un exemple
 détaillé avec sa transcription, des exemples de prompts et la configuration d'autres clients.
 
+## Codes d'erreur et fichier journal
+
+Une commande qui échoue nomme le type de son erreur par un code, pour les scripts et les
+agents ; le message reste tel qu'il était et suit la langue, le code n'est pas traduit. La
+ligne de commande se termine avec le code de sortie du code (le message sur stderr comme
+avant), le serveur MCP donne le code dans le contenu structuré de l'appel d'outil échoué
+(`"structuredContent": {"code": "not_found", "message": "…"}`, à côté du texte), et un
+plugin le nomme dans sa réponse (`"code"`, voir [plugins](plugins.md#protocole)).
+
+| Code | Code de sortie | Signification |
+| --- | --- | --- |
+| `failed` | 1 | toute autre erreur |
+| `locked` | 10 | pages et objets libérés, protégés ou générés, une page verrouillée par un autre utilisateur |
+| `name_conflict` | 11 | le nom est déjà pris |
+| `not_found` | 12 | aucun objet, élément, commande ou outil de ce nom ou de cet identifiant, ou un paramètre ou une valeur de paramètre inconnus |
+| `refused` | 13 | non autorisé : les droits de l'utilisateur (un serveur a répondu 401 ou 403), un fichier hors du dossier du serveur MCP, une modification en mode *Demander* de l'éditeur, un appel que l'utilisateur de l'éditeur n'a pas autorisé |
+| `out_of_range` | 14 | une valeur hors de sa plage |
+| `needs_upgrade` | 15 | le fichier ou le plugin a été écrit pour une version plus récente |
+| `cancelled` | 16 | arrêté avant d'être terminé : un plugin qui n'a pas répondu à temps, une requête que l'utilisateur de l'éditeur a arrêtée |
+
+`OPENECRAFT_LOG` nomme un fichier journal de la ligne de commande et du serveur MCP : il
+reçoit le nom et le code de chaque commande échouée et les paniques (aussi les debug
+asserts échoués), une ligne chacune avec l'heure (UTC), le niveau, le module et le message.
+`OPENECRAFT_TRACE` ajoute les traces des modules d'OpenECraft qu'il liste, séparés par des
+virgules (`tools` : chaque appel d'outil avec les noms de ses paramètres et le message d'un
+échec, `session` : les projets ouverts, `mcp` : les messages ; `*` tous). Les traces
+nomment les paramètres, pas leurs valeurs, mais le message d'une erreur peut répéter une
+valeur refusée ; les autres crates (comme le client HTTP, qui écrirait les jetons) ne sont
+jamais tracées. Un fichier journal de 10 Mo est déplacé vers `<fichier>.old` (remplaçant le
+précédent) et recommencé.
+
+```bash
+OPENECRAFT_LOG=cli.log OPENECRAFT_TRACE=tools,session openecraft-cli -p pump.oec rename_device --tag -K9 --new_tag -K10
+echo $?   # 12: not_found
+```
+
 ## Plugins
 
 Les plugins ajoutent des commandes, des contrôles, des rapports et des exports à la fois à

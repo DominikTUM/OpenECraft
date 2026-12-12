@@ -251,10 +251,11 @@ fn with_elsewhere(mut found: Value, elsewhere: Option<Value>) -> Value {
 
 /// Why the host has no tool `name`: one of another server ([`Host::elsewhere`]), or an unknown one.
 pub fn missing(host: &dyn Host, name: &str) -> String {
-    match elsewhere(host.elsewhere(), name) {
+    let text = match elsewhere(host.elsewhere(), name) {
         Some(why) => format!("{name} is a tool of the headless MCP server (openecraft-cli mcp) only: {why}"),
         None => format!("unknown tool: {name}"),
-    }
+    };
+    openecraft_api::coded(openecraft_api::ErrorKind::NotFound, text)
 }
 
 /// Why `name` is one of the tools `list` leaves to another server.
@@ -348,7 +349,7 @@ impl Workspace for Project {
         let ran = batch.iter().enumerate().map(|(i, (command, args))| plugins.run(command, self, args).map_err(|e| (i, command, e))).collect::<Result<Vec<_>, _>>();
         ran.map_err(|(i, command, e)| {
             *self = before;
-            openecraft_i18n::tr_fmt!("Step {} of the batch ({}) failed, the batch was taken back: {}", i, command.name, e)
+            openecraft_api::coded(openecraft_api::kind_of(&e), openecraft_i18n::tr_fmt!("Step {} of the batch ({}) failed, the batch was taken back: {}", i, command.name, e))
         })
     }
 
@@ -407,7 +408,7 @@ impl<'a> ProjectHost<'a> {
                 let batch = output::batch_steps(self.plugins, args)?;
                 self.work.run_batch(self.plugins, &batch).map(output::batch_json)
             }
-            other => Err(format!("unknown tool: {other}")),
+            other => Err(openecraft_api::coded(openecraft_api::ErrorKind::NotFound, format!("unknown tool: {other}"))),
         };
         self.changed |= result.is_ok();
         result

@@ -4,6 +4,7 @@ use crate::params::{self, Args};
 use crate::{Check, CheckRun, Command, DeviceModel, Exporter, Importer, LetterScheme, Merger, Prompt, Registry, Report};
 use crate::{external, is_snake_case, Info, Plugin};
 use openecraft_core::engine::{Ctx, Origin as EngineOrigin};
+use openecraft_core::error_kind::{self, ErrorKind};
 use openecraft_core::history::History;
 use openecraft_core::model::Project;
 use openecraft_core::analysis::Analysis;
@@ -260,6 +261,7 @@ impl Plugins {
     /// is not recorded anywhere: front ends with a history use [`Plugins::run_txn`].
     pub fn run(&self, command: &Command, prj: &mut Project, args: &Map<String, Value>) -> Result<Value, String> {
         let args = crate::builtin::current_names(&command.name, args);
+        error_kind::clear();
         params::check(&command.params, &args)?;
         let before = prj.clone();
         openecraft_core::model::released::clear();
@@ -267,16 +269,17 @@ impl Plugins {
         if result.is_err() {
             *prj = before;
         }
-        result.map_err(|e| openecraft_core::model::released::take(&e).map_or(e, |r| r.command_message()))
+        result.map_err(command_error)
     }
 
     /// Like [`Plugins::run`] for a command that only reads: it runs on one copy of `prj`,
     /// which stays as it is whatever the command does.
     pub fn run_read(&self, command: &Command, prj: &Project, args: &Map<String, Value>) -> Result<Value, String> {
         let args = crate::builtin::current_names(&command.name, args);
+        error_kind::clear();
         params::check(&command.params, &args)?;
         openecraft_core::model::released::clear();
-        (command.run)(&mut prj.clone(), &Args(&args)).map_err(|e| openecraft_core::model::released::take(&e).map_or(e, |r| r.command_message()))
+        (command.run)(&mut prj.clone(), &Args(&args)).map_err(command_error)
     }
 
     /// Like [`Plugins::run`], as one transaction of `history` named after the command and
@@ -288,6 +291,7 @@ impl Plugins {
     /// runs on it and a failure puts it back as it was.
     pub fn run_txn(&self, command: &Command, history: &mut History, prj: &mut Project, origin: EngineOrigin, sync_ids: bool, args: &Map<String, Value>) -> Result<(Value, Vec<String>), String> {
         let args = crate::builtin::current_names(&command.name, args);
+        error_kind::clear();
         params::check(&command.params, &args)?;
         // A command with a context takes its ops back when it fails: its project is copied only for the run that may start the next revision.
         let again = args.get(START_REVISION).and_then(Value::as_bool).unwrap_or(false);
@@ -326,7 +330,7 @@ impl Plugins {
                     *prj = before;
                 }
                 // An edit of released pages that was not started: the error names the parameter.
-                return Err(openecraft_core::model::released::take(&e).map_or(e, |r| r.command_message()));
+                return Err(command_error(e));
             }
         };
         if sync_ids {
@@ -388,13 +392,13 @@ impl Plugins {
             .enumerate()
             .map(|(i, step)| {
                 let name = step.get("command").and_then(Value::as_str).ok_or_else(|| tr_fmt!("Step {} of the batch names no command", i))?;
-                let command = self.command(name).ok_or_else(|| tr_fmt!("Step {} of the batch: unknown command {}", i, name))?;
+                let command = self.command(name).ok_or_else(|| error_kind::coded(ErrorKind::NotFound, tr_fmt!("Step {} of the batch: unknown command {}", i, name)))?;
                 let args = match step.get("args") {
                     None | Some(Value::Null) => Map::new(),
                     Some(Value::Object(args)) => crate::builtin::current_names(name, args),
                     Some(_) => return Err(tr_fmt!("Step {} of the batch: its args must be a JSON object", i)),
                 };
-                params::check(&command.params, &args).map_err(|e| tr_fmt!("Step {} of the batch ({}): {}", i, name, e))?;
+                params::check(&command.params, &args).map_err(|e| error_kind::coded(error_kind::kind_of(&e), tr_fmt!("Step {} of the batch ({}): {}", i, name, e)))?;
                 Ok((command.clone(), args))
             })
             .collect()
@@ -420,10 +424,12 @@ impl Plugins {
                     kept.extend(k);
                 }
                 Err(e) => {
+                    // The batch fails with the kind of the step that failed.
+                    let kind = error_kind::kind_of(&e);
                     if made {
                         history.take_back_batch(prj, mark);
                     }
-                    return Err(tr_fmt!("Step {} of the batch ({}) failed, the batch was taken back: {}", i, command.name, e));
+                    return Err(error_kind::coded(kind, tr_fmt!("Step {} of the batch ({}) failed, the batch was taken back: {}", i, command.name, e)));
                 }
             }
             // Joined at once, so that a batch longer than the undo history keeps every step.
@@ -528,6 +534,15 @@ impl Plugins {
     /// Like [`Plugins::check`], keeping the results of the checks that declare what they read in `queries`.
     pub fn check_in(&self, queries: &mut CheckQueries, prj: &Project, an: &Analysis) -> Vec<Issue> {
         run_checks_in(queries, self.checks(), prj, an)
+    }
+}
+
+/// The error of a command as the command line and MCP show it: an edit of released pages names the parameter that
+/// starts the next revision. Its kind (`locked`) stays with the new text.
+fn command_error(e: String) -> String {
+    match openecraft_core::model::released::take(&e) {
+        Some(refusal) => error_kind::coded(ErrorKind::Locked, refusal.command_message()),
+        None => e,
     }
 }
 

@@ -412,7 +412,7 @@ pub fn check_run_of(prj: &Project, a: &Args) -> Result<CheckRun, String> {
             let node = a.req("structure").trim();
             let pages: Vec<usize> = prj.pages.iter().enumerate().filter(|(_, pg)| in_structure_node(&structure::Dt::of_page(pg), node)).map(|(i, _)| i).collect();
             if pages.is_empty() {
-                return Err(tr_fmt!("No page belongs to the structure node {}", node));
+                return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No page belongs to the structure node {}", node)));
             }
             RunScope::Pages(pages)
         }
@@ -426,7 +426,7 @@ pub fn check_run_of(prj: &Project, a: &Args) -> Result<CheckRun, String> {
                 .flat_map(|(i, pg)| pg.symbols.iter().filter(|s| s.tag == tag).map(|s| s.id).chain(pg.cable_defs.iter().filter(|d| d.cable == tag).map(|d| d.id)).map(move |id| (i, id)))
                 .collect();
             if items.is_empty() {
-                return Err(tr_fmt!("No device {}", tag));
+                return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No device {}", tag)));
             }
             RunScope::Items(items)
         }
@@ -434,7 +434,7 @@ pub fn check_run_of(prj: &Project, a: &Args) -> Result<CheckRun, String> {
             let ids = a.ids("ids");
             let items: Vec<(usize, u64)> = prj.pages.iter().enumerate().flat_map(|(i, pg)| openecraft_core::options::item_ids(pg).into_iter().filter(|id| ids.contains(id)).map(move |id| (i, id))).collect();
             if let Some(id) = ids.iter().find(|id| !items.iter().any(|i| i.1 == **id)) {
-                return Err(tr_fmt!("No page item with id {}", id));
+                return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No page item with id {}", id)));
             }
             RunScope::Items(items)
         }

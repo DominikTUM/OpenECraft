@@ -121,7 +121,7 @@ fn confine(root: &Path, tool: &str, args: &Map<String, Value>) -> Result<(), Str
     let root = resolve(root);
     for (_, path) in path_values(tool, args) {
         if !resolve(Path::new(path)).starts_with(&root) {
-            return Err(format!("{} is outside {}, the folder this MCP server may use (OPENECRAFT_MCP_ROOT)", shown(Path::new(path)), shown(&root)));
+            return Err(openecraft_api::coded(openecraft_api::ErrorKind::Refused, format!("{} is outside {}, the folder this MCP server may use (OPENECRAFT_MCP_ROOT)", shown(Path::new(path)), shown(&root))));
         }
     }
     Ok(())
@@ -131,18 +131,9 @@ fn confine(root: &Path, tool: &str, args: &Map<String, Value>) -> Result<(), Str
 /// files outside it are refused.
 struct Cli<'a>(&'a mut Session);
 
-impl Host for Cli<'_> {
-    fn tools(&self) -> Vec<ToolInfo> {
-        let info = |e: &tools::Entry| ToolInfo { name: e.name().into(), help: e.help().into(), params: e.params().to_vec(), effect: e.effect(), open_world: e.open_world(self.0) };
-        tools::entries(self.0).iter().map(info).collect()
-    }
-
-    fn effect(&self, name: &str, _: &Map<String, Value>) -> Option<Effect> {
-        tools::lookup(self.0, name).map(|e| e.effect())
-    }
-
-    fn call(&mut self, name: &str, args: &Map<String, Value>) -> Result<Value, String> {
-        let tool = tools::lookup(self.0, name).ok_or_else(|| format!("unknown tool: {name}"))?;
+impl Cli<'_> {
+    fn run(&mut self, name: &str, args: &Map<String, Value>) -> Result<Value, String> {
+        let tool = tools::lookup(self.0, name).ok_or_else(|| openecraft_api::coded(openecraft_api::ErrorKind::NotFound, format!("unknown tool: {name}")))?;
         let mut args = args.clone();
         if let Some(root) = self.0.mcp_root.clone() {
             anchor(&root, name, &mut args);
@@ -159,6 +150,25 @@ impl Host for Cli<'_> {
             }
         }
         tools::call(self.0, tool, &args)
+    }
+}
+
+impl Host for Cli<'_> {
+    fn tools(&self) -> Vec<ToolInfo> {
+        let info = |e: &tools::Entry| ToolInfo { name: e.name().into(), help: e.help().into(), params: e.params().to_vec(), effect: e.effect(), open_world: e.open_world(self.0) };
+        tools::entries(self.0).iter().map(info).collect()
+    }
+
+    fn effect(&self, name: &str, _: &Map<String, Value>) -> Option<Effect> {
+        tools::lookup(self.0, name).map(|e| e.effect())
+    }
+
+    fn call(&mut self, name: &str, args: &Map<String, Value>) -> Result<Value, String> {
+        let result = self.run(name, args);
+        if let Err(e) = &result {
+            crate::log_file::failed(name, e);
+        }
+        result
     }
 
     fn instructions(&self) -> String {
@@ -199,6 +209,7 @@ pub fn serve(session: &mut Session, input: impl BufRead, mut output: impl Write)
 /// Answer to one message; `None` for notifications and responses.
 pub fn handle(session: &mut Session, msg: &Value) -> Option<Value> {
     let offer = Offer::new(session.mcp_tools.clone());
+    log::trace!("{}", mcp::method(msg).unwrap_or("response"));
     mcp::handle(&mut Cli(session), &offer, msg)
 }
 

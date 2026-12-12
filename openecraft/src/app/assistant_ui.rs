@@ -244,7 +244,7 @@ impl App {
             let a = &self.assistant;
             match change {
                 Some(_) if a.agent.mode == Mode::Ask => {
-                    refuse(inc, "This tool changes the project, which the assistant may not do in Ask mode; the user can switch to Agent mode.");
+                    refuse(inc, openecraft_api::ErrorKind::Refused, "This tool changes the project, which the assistant may not do in Ask mode; the user can switch to Agent mode.");
                 }
                 Some((tool, args)) if !(a.settings.approvals.everything || self.approval_names(&tool, &args).iter().all(|n| a.settings.approvals.always.contains(n) || a.agent.allowed(n))) => {
                     self.assistant.program_waiting.push_back(External { incoming: inc, tool, args });
@@ -609,7 +609,7 @@ impl App {
         let Some(e) = self.assistant.program_waiting.pop_front() else { return };
         match allow {
             Allow::Skip => {
-                refuse(e.incoming, "The user did not allow this call.");
+                refuse(e.incoming, openecraft_api::ErrorKind::Refused, "The user did not allow this call.");
                 return;
             }
             Allow::Chat => self.approval_names(&e.tool, &e.args).iter().for_each(|n| self.assistant.agent.allow(n)),
@@ -627,7 +627,7 @@ impl App {
         let Some(e) = self.assistant.external.pop_front() else { return };
         match allow {
             Allow::Skip => {
-                refuse(e.incoming, "The user of the editor did not allow this call.");
+                refuse(e.incoming, openecraft_api::ErrorKind::Refused, "The user of the editor did not allow this call.");
                 return;
             }
             Allow::Chat => {
