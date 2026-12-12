@@ -201,6 +201,7 @@ project_fields!(
     numbering: crate::model::allocation::Numbering,
     potentials: Vec<potentials::PotentialDef>,
     wire_defaults: potentials::WireDefaults,
+    connection_classes: Vec<potentials::ConnectionClass>,
     wire_colors: bool,
     wire_settings: WireSettings,
     strips: ByDevice<StripData>,
