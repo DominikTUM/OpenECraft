@@ -264,6 +264,7 @@ Deletes a title block of the project; the pages, page templates, plot frames and
 Deletes a wire colour code of the project that no wire or potential uses	Odstraní kód barvy vodiče projektu, který nepoužívá žádný vodič ani potenciál
 Deletes a work area	Odstraní pracovní oblast
 Deletes symbols, wires, texts and shapes	Odstraní symboly, vodiče, texty a grafiku
+Deletes the report blocks at and below a structure level with the pages they generated; fixed pages output from another project stay	Odstraní bloky výkazů na úrovni struktury a pod ní se stránkami, které vygenerovaly; pevné stránky z jiného projektu zůstanou
 Depth in mm	Hloubka v mm
 Device boxes	Boxy zařízení
 Device description id (empty: from the parts)	ID popisu zařízení (prázdné: z artiklů)
@@ -391,6 +392,7 @@ Freezes routes for production (kept by the recalculation while possible) or rele
 Frequency in Hz	Kmitočet v Hz
 Frequent tasks for AI assistants: review the project, fix its errors, explain a page, draw a circuit	Časté úlohy pro asistenty AI: zkontrolovat projekt, opravit jeho chyby, vysvětlit stránku, nakreslit obvod
 Function (= without the sign; empty: the parent's)	Funkce (= bez znaménka; prázdné: funkce nadřazeného segmentu)
+Function (=) of the level, e.g. A1; its levels below (A1.P2) belong to it; empty: any	Funkce (=) úrovně, např. A1; její nižší úrovně (A1.P2) k ní patří; prázdné: libovolná
 Function (=) the region gives; empty = inherited	Funkce (=), kterou oblast dává; prázdné = zděděno
 Function aspect (=) of the page; the devices on the page move along	Funkční aspekt (=) stránky; přístroje na stránce se přesunou s ním
 Function definition key	Klíč definice funkce
@@ -410,6 +412,7 @@ Generates a report as table	Vytvoří výkaz jako tabulku
 Generates a single-line diagram of the schematic's power devices that have none yet on a new overview page after a page	Vygeneruje jednopólové schéma silových přístrojů schématu zapojení, které ho ještě nemají, na nové přehledové stránce za stránkou
 Generates the CNC program of a face for its machine (ISO G-code, Heidenhain, punching code or CSV)	Vygeneruje program CNC plochy pro její stroj (ISO G-kód, Heidenhain, kód pro děrování nebo CSV)
 Generates the multi-line schematic (power symbols, conductors, contactor coils) for the single-line symbols of a page on a new page after it	Vygeneruje vícepólové schéma zapojení (silové symboly, vodiče, cívky stykačů) pro jednopólové symboly stránky na nové stránce za ní
+Generates the pages of the report blocks at and below a structure level again; the other blocks and fixed pages stay as they are	Znovu vygeneruje stránky bloků výkazů na úrovni struktury a pod ní; ostatní bloky a pevné stránky zůstanou beze změny
 Generates the program of the busbar machine: cuts, punched holes and bends	Vygeneruje program stroje na zpracování přípojnic: řezy, děrované otvory a ohyby
 Give a device tag or a part number	Zadejte označení přístroje nebo číslo dílu
 Give either a page or a building and a level	Zadejte buď stránku, nebo budovu a hladinu
@@ -613,6 +616,7 @@ Lists the properties of an object with their values and where they come from	Vyp
 Lists the property definitions (built-in and user defined) with object class, group, type and unit	Vypíše definice vlastností (vestavěné a uživatelem definované) s třídou objektu, skupinou, typem a jednotkou
 Lists the reference drawings (DXF / DWG of other trades) of the pages and the levels with their placement and layers	Vypíše referenční výkresy (DXF / DWG jiných profesí) stránek a hladin s jejich umístěním a vrstvami
 Lists the regions of a page (or of all pages) with their outline, what they give and the devices that take it	Vypíše oblasti stránky (nebo všech stránek) s jejich obrysem, tím, co dávají, a přístroji, které to přebírají
+Lists the report blocks as a tree by structure level (function, then location) with their pages; fixed pages output from another project are marked frozen	Vypíše bloky výkazů jako strom podle úrovně struktury (funkce, potom umístění) s jejich stránkami; pevné stránky z jiného projektu jsou označeny jako zmrazené
 Lists the report blocks with their report, scheme, groups and generated pages	Vypíše bloky výkazů s jejich výkazem, schématem, skupinami a vytvořenými stránkami
 Lists the report schemes (named report forms) with their settings	Vypíše schémata výkazů (pojmenované formuláře výkazů) s jejich nastavením
 Lists the reports (built-in and of plugins): name for report and title	Vypíše výkazy (vestavěné a z pluginů): název pro report a titulek
@@ -638,6 +642,7 @@ Load losses of the transformer in W (0: typical)	Ztráty nakrátko transformáto
 Loads of the mains, load of each protective device, demand with the diversity factor, phase balance and power supply budgets	Spotřebiče sítě, zatížení každého ochranného přístroje, odběr se součinitelem soudobosti, symetrie fází a bilance zatížení napájecích zdrojů
 Loads the potential definitions of a standard (replaces those of the same name)	Načte definice potenciálů podle normy (nahradí stejnojmenné)
 Location (+ without the sign; empty: the parent's)	Umístění (+ bez znaménka; prázdné: umístění nadřazeného segmentu)
+Location (+) of the level, e.g. CAB1; empty: any	Umístění (+) úrovně, např. CAB1; prázdné: libovolné
 Location (+) the region gives; empty = inherited	Umístění (+), které oblast dává; prázdné = zděděno
 Location aspect (+) of the page; the devices on the page move along	Aspekt umístění (+) stránky; přístroje na stránce se přesunou s ním
 Location filter (+)	Filtr umístění (+)
