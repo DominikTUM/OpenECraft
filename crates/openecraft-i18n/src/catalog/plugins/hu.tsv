@@ -1155,6 +1155,7 @@ Shortest path between the hits of a tool	Egy szerszám ütései közötti legrö
 Shortest rail, duct or busbar	Legrövidebb sín, csatorna vagy gyűjtősín
 Shortest straight length next to a bend	Legrövidebb egyenes hossz egy hajlítás mellett
 Show as \"Name: value\"	Megjelenítés \"Név: érték\" formában
+Show only the first cross reference to each representation type: the first main function, device box (default false)	Ábrázolási típusonként csak az első kereszthivatkozás: az első főfunkció, eszközdoboz (alapértelmezés false)
 Show the content	Tartalom megjelenítése
 Shows a property as a text beside a symbol	Egy tulajdonságot szövegként jelenít meg egy szimbólum mellett
 Shows a setting, the level it resolves from and the value at each level	Megmutat egy beállítást, a szintet, ahonnan ered, és az értéket minden szinten

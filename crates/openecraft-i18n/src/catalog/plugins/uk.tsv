@@ -1155,6 +1155,7 @@ Shortest path between the hits of a tool	Найкоротший шлях між 
 Shortest rail, duct or busbar	Найкоротша рейка, канал або збірна шина
 Shortest straight length next to a bend	Найкоротша пряма довжина біля згину
 Show as \"Name: value\"	Показувати як «Назва: значення»
+Show only the first cross reference to each representation type: the first main function, device box (default false)	Показувати лише перше перехресне посилання кожного типу представлення: перша головна функція, блок пристрою (типово false)
 Show the content	Показати вміст
 Shows a property as a text beside a symbol	Показує властивість як текст поруч із символом
 Shows a setting, the level it resolves from and the value at each level	Показує налаштування, рівень, з якого воно береться, і значення на кожному рівні

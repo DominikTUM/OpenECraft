@@ -1155,6 +1155,7 @@ Shortest path between the hits of a tool	Кратчайший путь межд�
 Shortest rail, duct or busbar	Минимальная длина рейки, канала или сборной шины
 Shortest straight length next to a bend	Минимальная прямая длина рядом с гибом
 Show as \"Name: value\"	Показывать как «Имя: значение»
+Show only the first cross reference to each representation type: the first main function, device box (default false)	Показывать только первую перекрёстную ссылку каждого типа представления: первая главная функция, блок устройства (по умолчанию false)
 Show the content	Показать содержимое
 Shows a property as a text beside a symbol	Показывает свойство в виде текста рядом с символом
 Shows a setting, the level it resolves from and the value at each level	Показывает настройку, уровень, из которого она берётся, и значение на каждом уровне

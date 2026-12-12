@@ -1155,6 +1155,7 @@ Shortest path between the hits of a tool	Nejkratší dráha mezi zdvihy nástroj
 Shortest rail, duct or busbar	Nejkratší lišta, kanál nebo přípojnice
 Shortest straight length next to a bend	Nejkratší rovná délka vedle ohybu
 Show as \"Name: value\"	Zobrazit jako \"Název: hodnota\"
+Show only the first cross reference to each representation type: the first main function, device box (default false)	Zobrazit jen první křížový odkaz každého typu znázornění: první hlavní funkce, box zařízení (výchozí false)
 Show the content	Zobrazit obsah
 Shows a property as a text beside a symbol	Zobrazí vlastnost jako text vedle symbolu
 Shows a setting, the level it resolves from and the value at each level	Zobrazí nastavení, úroveň, ze které vyplývá, a hodnotu na každé úrovni

@@ -1155,6 +1155,7 @@ Shortest path between the hits of a tool	Lyhyin reitti työkalun iskujen välill
 Shortest rail, duct or busbar	Lyhyin kisko, kouru tai kokoojakisko
 Shortest straight length next to a bend	Lyhyin suora pituus taivutuksen vieressä
 Show as \"Name: value\"	Näytä muodossa \"Nimi: arvo\"
+Show only the first cross reference to each representation type: the first main function, device box (default false)	Näytä vain ensimmäinen ristiviittaus kustakin esitystavasta: ensimmäinen päätoiminto, laitelaatikko (oletus false)
 Show the content	Näytä sisältö
 Shows a property as a text beside a symbol	Näyttää ominaisuuden tekstinä symbolin vieressä
 Shows a setting, the level it resolves from and the value at each level	Näyttää asetuksen, tason, josta se määräytyy, ja arvon jokaisella tasolla

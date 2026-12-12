@@ -1155,6 +1155,7 @@ Shortest path between the hits of a tool	Percorso più breve tra i colpi di un u
 Shortest rail, duct or busbar	Guida, canalina o sbarra più corta
 Shortest straight length next to a bend	Lunghezza dritta minima accanto a una piegatura
 Show as \"Name: value\"	Visualizza come \"Nome: valore\"
+Show only the first cross reference to each representation type: the first main function, device box (default false)	Mostra solo il primo riferimento incrociato per ogni tipo di rappresentazione: la prima funzione principale, box dispositivo (predefinito false)
 Show the content	Mostra il contenuto
 Shows a property as a text beside a symbol	Visualizza una proprietà come testo accanto a un simbolo
 Shows a setting, the level it resolves from and the value at each level	Mostra un'impostazione, il livello da cui risulta e il valore a ogni livello

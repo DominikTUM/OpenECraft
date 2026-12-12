@@ -1155,6 +1155,7 @@ Shortest path between the hits of a tool	Kortaste väg mellan ett verktygs slag
 Shortest rail, duct or busbar	Kortaste skena, kanal eller samlingsskena
 Shortest straight length next to a bend	Kortaste raka längd intill en bockning
 Show as \"Name: value\"	Visa som \"Namn: värde\"
+Show only the first cross reference to each representation type: the first main function, device box (default false)	Visa bara den första korsreferensen per representationstyp: den första huvudfunktionen, apparatbox (standard false)
 Show the content	Visa innehållet
 Shows a property as a text beside a symbol	Visar en egenskap som text bredvid en symbol
 Shows a setting, the level it resolves from and the value at each level	Visar en inställning, nivån den kommer från och värdet på varje nivå

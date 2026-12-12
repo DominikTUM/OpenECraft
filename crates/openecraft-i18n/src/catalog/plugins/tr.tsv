@@ -1155,6 +1155,7 @@ Shortest path between the hits of a tool	Bir takımın vuruşları arasındaki e
 Shortest rail, duct or busbar	En kısa ray, kanal veya bara
 Shortest straight length next to a bend	Bir bükümün yanındaki en kısa düz uzunluk
 Show as \"Name: value\"	\"Ad: değer\" olarak göster
+Show only the first cross reference to each representation type: the first main function, device box (default false)	Her gösterim türü için yalnızca ilk çapraz referansı göster: ilk ana fonksiyon, cihaz kutusu (varsayılan false)
 Show the content	İçeriği göster
 Shows a property as a text beside a symbol	Bir özelliği sembolün yanında metin olarak gösterir
 Shows a setting, the level it resolves from and the value at each level	Bir ayarı, geldiği düzeyi ve her düzeydeki değeri gösterir

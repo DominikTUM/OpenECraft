@@ -1155,6 +1155,7 @@ Shortest path between the hits of a tool	Cel mai scurt traseu între loviturile 
 Shortest rail, duct or busbar	Cea mai scurtă șină, cel mai scurt canal sau cea mai scurtă bară colectoare
 Shortest straight length next to a bend	Cea mai scurtă lungime dreaptă lângă o îndoire
 Show as \"Name: value\"	Afișare ca \"Nume: valoare\"
+Show only the first cross reference to each representation type: the first main function, device box (default false)	Afișează doar prima referință încrucișată pentru fiecare tip de reprezentare: prima funcție principală, casetă de dispozitiv (implicit false)
 Show the content	Afișare conținut
 Shows a property as a text beside a symbol	Afișează o proprietate ca text lângă un simbol
 Shows a setting, the level it resolves from and the value at each level	Arată o setare, nivelul din care rezultă și valoarea la fiecare nivel

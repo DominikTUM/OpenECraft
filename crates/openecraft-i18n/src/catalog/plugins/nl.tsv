@@ -1155,6 +1155,7 @@ Shortest path between the hits of a tool	Kortste weg tussen de slagen van een ge
 Shortest rail, duct or busbar	Kortste rail, goot of stroomrail
 Shortest straight length next to a bend	Kortste rechte lengte naast een buiging
 Show as \"Name: value\"	Weergeven als \"Naam: waarde\"
+Show only the first cross reference to each representation type: the first main function, device box (default false)	Alleen de eerste kruisverwijzing per weergavetype tonen: de eerste hoofdfunctie, apparaatbox (standaard false)
 Show the content	Inhoud weergeven
 Shows a property as a text beside a symbol	Geeft een eigenschap weer als tekst naast een symbool
 Shows a setting, the level it resolves from and the value at each level	Toont een instelling, het niveau waaruit die volgt en de waarde op elk niveau

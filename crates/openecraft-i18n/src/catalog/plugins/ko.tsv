@@ -1145,6 +1145,7 @@ Shortest path between the hits of a tool	공구 타격 간 최단 경로
 Shortest rail, duct or busbar	가장 짧은 레일, 덕트 또는 부스바
 Shortest straight length next to a bend	굽힘 옆의 최소 직선 길이
 Show as \"Name: value\"	\"이름: 값\"으로 표시
+Show only the first cross reference to each representation type: the first main function, device box (default false)	표현 유형마다 첫 번째 상호 참조만 표시: 첫 번째 주 기능, 장치 박스(기본값 false)
 Show the content	내용 표시
 Shows a property as a text beside a symbol	속성을 심볼 옆에 텍스트로 표시합니다
 Shows a setting, the level it resolves from and the value at each level	설정, 그 설정이 정해지는 수준, 각 수준의 값을 보여 줍니다
