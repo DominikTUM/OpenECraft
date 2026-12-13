@@ -686,6 +686,7 @@ Filter fan with outlet filter	Filterventilator med udgangsfilter
 Filter rating	Filterfinhed
 Fire barriers and protection against thermal effects	Brandadskillelser og beskyttelse mod termiske påvirkninger
 Firmware version	Firmwareversion
+First column of the page (continues over the project or the structure)	Sidens første kolonne (fortsætter over projektet eller strukturen)
 First end only	Kun første ende
 First floor	1. sal
 Fitting	Fitting
@@ -993,6 +994,7 @@ LED	LED
 Labeling scheme (default: the scheme selected in the project)	Mærkningsskema (standard: det skema, der er valgt i projektet)
 Lamp voltage	Lampespænding
 Languages and dictionary	Sprog og ordbog
+Last column of the page	Sidens sidste kolonne
 Last edited by	Senest redigeret af
 Last inspection	Seneste inspektion
 Last revision	Seneste revision
@@ -1302,6 +1304,7 @@ Nothing required	Intet krævet
 Number of NC contacts	Antal brydekontakter
 Number of NO contacts	Antal sluttekontakter
 Number of changeover contacts	Antal skiftekontakter
+Number of columns of the plot frame	Antal kolonner i plotrammen
 Number of cores	Antal ledere
 Number of devices	Antal enheder
 Number of functions	Antal funktioner
@@ -1310,6 +1313,7 @@ Number of pages	Antal sider
 Number of parts	Antal artikler
 Number of phases	Antal faser
 Number of poles	Poltal
+Number of rows of the plot frame	Antal rækker i plotrammen
 Number of sheets	Antal ark
 Number of switch positions	Antal koblingsstillinger
 Number of symbols	Antal symboler
@@ -1364,6 +1368,8 @@ Outputs to	Udgange til
 Outside	Udenfor
 Outside of wall {}	Ydersiden af væg {}
 Outside wall	Ydervæg
+Over the project	Over projektet
+Over the structure: {}	Over strukturen: {}
 Overcast sky	Overskyet himmel
 Overload aux contact NC	Overbelastningshjælpekontakt brydekontakt
 Overload auxiliary contact	Hjælpekontakt for overbelastningsrelæ
@@ -1455,6 +1461,8 @@ Panel layout in 3D (glTF)	Tavlelayout i 3D (glTF)
 Panel layout in 3D for FreeCAD (macro)	Tavlelayout i 3D til FreeCAD (makro)
 Panel layout settings	Indstillinger for tavlelayout
 Panel legend	Tavlelegende
+Paper format of the plot frame	Plotrammens papirformat
+Paper format, orientation and size of the plot frame	Plotrammens papirformat, retning og størrelse
 Paper size	Papirformat
 Parallel to the roof on roof hooks	Parallelt med taget på tagkroge
 Parking garage	Parkeringshus, kælderparkering
@@ -1505,6 +1513,7 @@ Plant structure after IEC 81346 (functions and locations), page sections, single
 Plastic	Plast
 Plastic enclosure	Plastkapsling
 Plate {}	Plade {}
+Plot frame of the page	Sidens plotramme
 Plot frame {} comes from standard {}, further down the list than {}	Plotrammen {} kommer fra standarden {}, længere nede i listen end {}
 Plug connectors with their parts: a sensor on M12 and a valve on M8, a fan and its thermostat on GX16 and GX12 aviation connectors, a buzzer on a D-sub 9 and an operator panel on a ribbon cable between two IDC sockets; the plugs window shows the pin-out of each plug on its mating faces with the wire and core colours.	Stik med deres artikler: en sensor på M12 og en ventil på M8, en ventilator og dens termostat på GX16- og GX12-stik, en summer på et D-sub 9 og et betjeningspanel på et fladkabel mellem to IDC-bøsninger; stikvinduet viser benforbindelsen for hvert stik på dets stiksider med ledernes farver.
 Plug data of {} without pins	Stikdata for {} uden ben
@@ -1956,6 +1965,7 @@ Star	Stjerne
 Star contactor	Stjernekontaktor
 Star time	Tid i stjernekobling
 Start / stop circuit with a relay: coil and contacts form one device with cross references and contact image, terminal strip, wire numbers, terminal diagram and connection list.	Start-/stopkreds med et relæ: spole og kontakter udgør én komponent med krydshenvisninger og kontaktbillede, klemrække, ledningsnumre, klemplan og forbindelsesliste.
+Start again on every page	Start forfra på hver side
 Start date	Startdato
 Starting current ratio	Startstrømsforhold
 Starting torque	Startmoment
