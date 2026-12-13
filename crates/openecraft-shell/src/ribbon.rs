@@ -475,11 +475,11 @@ impl Page {
             Page::Start => &[C::NewProject, C::ProjectWizard, C::Open, C::OpenDemo, C::NewFromTemplateFile, C::OpenExample, C::StartPage],
             Page::New => &[C::NewProject, C::ProjectWizard, C::NewFromTemplateFile, C::OpenDemo, C::OpenExample],
             Page::Open => &[C::Open, C::OpenInNewWindow, C::ProjectServer, C::Vault, C::ProjectManagement],
-            Page::Import => &[C::ImportProject, C::ImportInto, C::ImportDrawing, C::ImportKicadBoard, C::NewDocumentPage, C::ImportSettings, C::ImportPlotStyles, C::ImportParts, C::ImportMacros, C::ImportSymbols, C::ImportPageTemplates],
-            Page::Export => &[C::ExportSettings, C::PdfInLanguage, C::CheckInVault],
+            Page::Import => &[C::ImportProject, C::ImportInto, C::ImportDrawing, C::ImportKicadBoard, C::NewDocumentPage, C::ImportSettings, C::ImportPlotStyles, C::ImportParts, C::ImportMacros, C::ImportSymbols, C::ImportPageTemplates, C::ImportWorkspaces],
+            Page::Export => &[C::ExportSettings, C::PdfInLanguage, C::CheckInVault, C::ExportWorkspaces],
             Page::Print => &[C::PrintAll, C::PrintPage],
             Page::Info => &[C::ProjectProperties, C::ProjectMaintenance, C::ProjectManagement, C::MessagesPane, C::Revisions, C::NewProjectId],
-            Page::Help => &[C::Help, C::Tutorial, C::Shortcuts, C::CommandSearch, C::CustomizeRibbon, C::About, C::VersionHistory, C::Legal, C::ReportBug, C::CheckForUpdates, C::InstallUpdate, C::DownloadUpdate, C::SkipUpdate, C::PostponeUpdate],
+            Page::Help => &[C::Help, C::Tutorial, C::Shortcuts, C::CommandSearch, C::CustomizeRibbon, C::ManageWorkspaces, C::About, C::VersionHistory, C::Legal, C::ReportBug, C::CheckForUpdates, C::InstallUpdate, C::DownloadUpdate, C::SkipUpdate, C::PostponeUpdate],
         }
     }
 
@@ -624,7 +624,8 @@ impl Custom {
         let mut c: Custom = serde_json::from_str(text).map_err(|e| e.to_string())?;
         c.groups.retain(|g| TABS.iter().any(|t| t.key == g.tab));
         for g in &mut c.groups {
-            g.commands.retain(|id| commands::by_id(id).is_some());
+            // A former id of a command is kept under its current one.
+            g.commands = g.commands.iter().filter_map(|id| commands::by_id(id)).map(|d| d.id.to_string()).collect();
         }
         c.hidden.retain(|h| TABS.iter().any(|t| t.groups.iter().any(|g| *h == format!("{}/{}", t.key, g.id))));
         Ok(c)

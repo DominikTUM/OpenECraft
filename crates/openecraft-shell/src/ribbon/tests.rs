@@ -165,6 +165,14 @@ fn view_back_and_forward_leave_the_key_tips_of_the_view_tab_as_they_were() {
 }
 
 #[test]
+fn own_groups_keep_commands_stored_under_a_former_id() {
+    let c = Custom::from_json(r#"{"groups":[{"tab":"view","title":"Mine","commands":["saved_workspaces","save_workspace","gone"]}]}"#).unwrap();
+    assert_eq!(c.groups[0].commands, ["workspace_open", "workspace_save"]);
+    let (_, _, cmds) = c.groups_of(tab(TabId::View)).remove(0);
+    assert_eq!(cmds, [Cmd::SavedWorkspaces, Cmd::SaveWorkspace]);
+}
+
+#[test]
 fn every_backstage_entry_has_its_own_access_character_in_every_language() {
     let entries = backstage_entries();
     assert!(!entries.contains(&Entry::Separator));

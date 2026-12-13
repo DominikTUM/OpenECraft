@@ -728,7 +728,13 @@ impl App {
             Cmd::WorkspacePreplanning => self.set_workspace(Workspace::Preplanning),
             Cmd::WorkspaceSimulation => self.set_workspace(Workspace::Simulation),
             Cmd::WorkspaceLighting => self.set_workspace(Workspace::Lighting),
-            Cmd::SaveWorkspace => self.layout_name = Some(String::new()),
+            Cmd::SaveWorkspace => {
+                self.layout_name = Some(String::new());
+                self.layout_description.clear();
+            }
+            Cmd::ManageWorkspaces => self.manage_layouts(),
+            Cmd::ImportWorkspaces => self.io.open(ctx, Purpose::Workspaces),
+            Cmd::ExportWorkspaces => self.export_layouts(ctx, &[]),
             Cmd::ResetLayout => self.reset_layout(),
             Cmd::View3dInWindow => {
                 if self.workspace.is_workshop() {
