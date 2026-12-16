@@ -162,7 +162,7 @@ fn with_document() -> Project {
     let mut prj = demo_project();
     let id = prj.new_id();
     let mut doc = Page::new(id, "8", "Data sheet", PageKind::Document);
-    doc.document = Some(Document::new("sheet.pdf", b"%PDF-1.4 test"));
+    *doc.graphics_mut().document_mut() = Some(Document::new("sheet.pdf", b"%PDF-1.4 test"));
     prj.pages.push(doc);
     prj
 }
@@ -662,7 +662,7 @@ fn a_document_under_a_name_of_another_version_opens_without_a_cache() {
     change_document(&fs, |name| name.replace(".pdf", ".PDF"), None);
     for _ in 0..2 {
         let (loaded, opened) = folder.open_project(true).unwrap();
-        assert_eq!(loaded.project.pages.last().unwrap().document.as_ref().unwrap().bytes().unwrap(), b"%PDF-1.4 test");
+        assert_eq!(loaded.project.pages.last().unwrap().graphics().document().unwrap().bytes().unwrap(), b"%PDF-1.4 test");
         assert_eq!(opened, Opened::Files);
         assert!(!fs.exists(&dir().join(DIR)), "no `.cache/` for a cache not written");
     }
@@ -960,7 +960,7 @@ fn a_file_that_cannot_be_taken_alone_reads_every_file() {
     fs.write(&page, serde_json::to_string_pretty(&fields).unwrap().as_bytes()).unwrap();
     fs.remove_file(&drawing).unwrap();
     same_as_files(&folder);
-    assert!(from_files(&folder).pages.last().unwrap().document.is_some(), "the drawing is read from the page file");
+    assert!(from_files(&folder).pages.last().unwrap().graphics().document().is_some(), "the drawing is read from the page file");
     // An index of an older layout.
     let fs: Fs = MemoryFs::shared();
     let folder = folder_at(&fs, MANIFEST, &demo_project());
