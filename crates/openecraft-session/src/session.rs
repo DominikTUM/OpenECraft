@@ -395,7 +395,8 @@ impl Session {
         let working = work(&mut prj, file_name.as_deref());
         let mut copies = CopyNotice::default();
         copies.check(file_name.as_deref().map(std::path::Path::new));
-        let history = History::new(&prj);
+        let mut history = History::new(&prj);
+        history.limit_by(openecraft_core::settings::undo_steps);
         let saved = Some(history.state());
         let page = first_schematic(&prj);
         let told = Told::at(&history);
@@ -1018,6 +1019,14 @@ impl Session {
         self.committed_writes = self.prj.writes();
         self.flush_store();
         Ok(changed)
+    }
+
+    /// Keeps as many undo steps as the setting asks for now (`settings::UNDO_STEPS`, at
+    /// any level): after the settings of this computer changed. A new step, a project put
+    /// in place and a rebase read it by themselves (`History::limit_by`); undo and redo
+    /// never drop a step.
+    pub fn follow_undo_steps(&mut self) {
+        self.history.follow_limit();
     }
 
     /// Takes the edit still open back: the project as last committed.

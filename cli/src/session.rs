@@ -279,6 +279,9 @@ impl Session {
             }
             None => self.history = Some(History::new(&prj)),
         }
+        if let Some(h) = &mut self.history {
+            h.limit_by(openecraft_core::settings::undo_steps);
+        }
         // Another project is no change of it: its plugins are told of what changes from here.
         self.told = self.history.as_ref().map(openecraft_api::Told::at).unwrap_or_default();
         self.saved = path.is_some().then(|| prj.clone());
@@ -727,6 +730,15 @@ impl Session {
             let errors = self.plugins.project_changed(prj, h, self.told);
             self.told = openecraft_api::Told::at(h);
             self.warnings.extend(errors);
+        }
+    }
+
+    /// Keeps as many undo steps as the setting asks for now (`settings::UNDO_STEPS`):
+    /// after a write of a settings file. A new step reads it by itself
+    /// (`History::limit_by`); undo and redo never drop a step.
+    pub fn follow_undo_steps(&mut self) {
+        if let Some(h) = &mut self.history {
+            h.follow_limit();
         }
     }
 
