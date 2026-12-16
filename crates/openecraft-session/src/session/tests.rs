@@ -3188,6 +3188,24 @@ fn the_first_job_of_a_project_opened_says_so_once() {
 }
 
 #[test]
+fn the_author_is_the_identity_of_the_user_else_the_login_name() {
+    use openecraft_core::settings::{self, Levels};
+    use openecraft_core::store::history::login_name;
+    let mut levels = Levels::default();
+    settings::set_in(&mut levels.user, settings::IDENTITY, "Ann Smith").unwrap();
+    assert_eq!(settings::with_levels(levels.clone(), default_author), "Ann Smith");
+    assert_eq!(settings::with_levels(levels.clone(), || Session::new(Project::default(), None).writer.author.clone()), "Ann Smith", "the editor's writer");
+    let mut s = settings::with_levels(levels.clone(), || Session::new(Project::default(), None));
+    settings::with_levels(levels.clone(), || s.replace(Project::default(), None, None));
+    assert_eq!(s.writer.author, "Ann Smith", "another project keeps the author");
+    assert_eq!(settings::with_levels(Levels::default(), default_author), login_name());
+    settings::with_levels(Levels::default(), || s.follow_author());
+    assert_eq!(s.writer.author, login_name(), "an identity taken away while the project is open");
+    settings::with_levels(levels, || s.follow_author());
+    assert_eq!(s.writer.author, "Ann Smith", "and one set");
+}
+
+#[test]
 fn a_held_copy_is_given_back_only_while_the_project_is_unchanged() {
     let mut s = Session::new(demo_project(), None);
     let mut held = HeldCopy::default();

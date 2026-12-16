@@ -100,6 +100,8 @@ pub struct Session {
     /// The revision lines of the library items the writes of the project folder make
     /// (`store::history`): one segment per working copy, day and branch.
     pub writer: Writer,
+    /// The author of the revision lines (`--author`); none: the identity the user set, else the login name.
+    pub author: Option<String>,
     /// Writes no project: a dry run of `run_script`; saving is refused, a project folder is not written.
     pub dry_run: bool,
     /// Writes a project folder only on [`Session::write_back`], not after every tool: a project of `run_script`, which
@@ -143,6 +145,7 @@ impl Session {
             simulation: None,
             parts_index: RefCell::new(None),
             writer: Writer::cli(),
+            author: None,
             dry_run: false,
             hold_writes: false,
         }
@@ -291,7 +294,7 @@ impl Session {
         self.told = self.history.as_ref().map(openecraft_api::Told::at).unwrap_or_default();
         // Another project: a writer of its own (the lines of the one before are written as it goes).
         if path != self.path {
-            self.writer.replace(Writer::cli());
+            self.writer.replace(self.new_writer());
         } else {
             self.writer.log_restarted();
         }
@@ -606,6 +609,47 @@ impl Session {
         if let Err(e) = self.edit_typed("sync_device_ids", |_| Ok((prj, ()))) {
             self.warnings.push(e);
         }
+    }
+
+    /// A writer of the revision lines naming the author of `--author`, if given.
+    pub fn new_writer(&self) -> Writer {
+        let mut writer = Writer::cli();
+        writer.author = self.author_name();
+        writer
+    }
+
+    /// The author the revision lines name: `--author`, else the identity the user set
+    /// (`settings::IDENTITY`), else the login name.
+    fn author_name(&self) -> String {
+        self.author.as_deref().map(str::trim).filter(|a| !a.is_empty()).map_or_else(openecraft_session::session::default_author, str::to_string)
+    }
+
+    /// Sets the author of the revision lines (`--author`), for the open project's writer too.
+    pub fn set_author(&mut self, author: Option<String>) {
+        self.author = author;
+        self.follow_author();
+    }
+
+    /// The next revision lines name the author the settings of this computer give now, unless
+    /// `--author` names one: after a write of a settings file.
+    pub fn follow_author(&mut self) {
+        self.writer.author = self.author_name();
+    }
+
+    /// The history of the library items of the open project folder, read now; none for a
+    /// project that is not in a folder.
+    pub fn library_history(&self) -> Option<openecraft_core::store::history::LibraryHistory> {
+        let manifest = self.path.as_deref().filter(|p| layout::is_manifest(p) && p.is_file())?;
+        let mut history = openecraft_core::store::history::library(&openecraft_core::fsys::Native, manifest.parent()?);
+        history.unsaved = self.unsaved() || self.writer.pending() > 0;
+        Some(history)
+    }
+
+    /// What the check of the history of the open project folder finds
+    /// (`LibraryHistory::check`); nothing for a project that is not in a folder.
+    pub fn history_check(&self) -> Vec<String> {
+        let (Some(history), Some(prj)) = (self.library_history(), self.project.as_ref()) else { return Vec::new() };
+        openecraft_core::storage::library::items(prj).map(|items| history.check(&items.items)).unwrap_or_default()
     }
 
     /// Adds a warning to the answer of the tool that runs.
