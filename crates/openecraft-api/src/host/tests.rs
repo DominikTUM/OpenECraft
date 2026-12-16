@@ -1315,3 +1315,40 @@ mod batches {
         assert_eq!(refused(json!({ "args": {} })), crate::ErrorKind::Failed);
     }
 }
+
+/// A folder whose graphics files cannot be read.
+struct Damaged;
+
+impl openecraft_core::model::page_graphics::GraphicsSource for Damaged {
+    fn load(&self, _page: u64, _hash: &str) -> Result<(openecraft_core::model::page_graphics::Drawing, String), String> {
+        Err("damaged".into())
+    }
+}
+
+struct Drawings;
+
+impl Plugin for Drawings {
+    fn info(&self) -> Info {
+        Info { id: "drawings".into(), name: Text::Borrowed("Drawings"), version: "1".into(), description: Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        reg.exporter("shapes", "Shapes", "txt", |prj| Ok(prj.pages.iter().map(|pg| pg.graphics().shapes().len()).sum::<usize>().to_string()));
+        reg.exporter("names", "Names", "txt", |prj| Ok(prj.pages.iter().map(|pg| pg.name.clone()).collect()));
+        Ok(())
+    }
+}
+
+#[test]
+fn an_export_that_reads_a_drawing_that_cannot_be_read_fails_naming_the_page() {
+    let mut p = Plugins::default();
+    p.add(&Drawings, Origin::BuiltIn).unwrap();
+    let mut prj = demo_project();
+    let summary = prj.pages[1].graphics().summary();
+    prj.pages[1].put_on_disk(std::sync::Arc::new(Damaged), "h".into(), summary);
+    let an = Analysis::build(&prj);
+    let map = Map::new();
+    let failed = (p.exporter("shapes").unwrap().run)(&prj, &an, &Args(&map)).err().unwrap_or_default();
+    assert!(failed.contains(&prj.pages[1].name) && failed.contains("damaged"), "not written without its drawing: {failed}");
+    assert!((p.exporter("names").unwrap().run)(&prj, &an, &Args(&map)).is_ok(), "an export that reads no drawing runs");
+}

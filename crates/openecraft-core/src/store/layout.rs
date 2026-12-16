@@ -20,7 +20,9 @@ use super::split_folder::{self, Saved};
 use super::parts_index::{self, PartsIndex};
 use super::{Changeset, Loaded, Meta, ProjectStore, Revision};
 use crate::archive::{self, ArchiveOptions, Conversion};
+use crate::changes::ChangeSet;
 use crate::fsys::{self, FileSystem, Fs, Stat};
+use crate::model::page_graphics::{graphics_left_on, GraphicsSource};
 use crate::model::{Page, Project};
 use crate::storage::sections::{self, Codec};
 use crate::storage::stamps::{self, Stamp, Table};
@@ -32,6 +34,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+
+mod drawn;
+pub use drawn::FolderGraphics;
 
 pub const EXT: &str = "oecproj";
 pub(crate) const DOCUMENTS: &str = "documents";
@@ -607,16 +612,24 @@ impl ProjectFolder {
         self.manifest.layout >= FOLDER_LAYOUT
     }
 
+    /// Finishes a step that stopped after its journal was written ([`fold::recover`]): returns how
+    /// many files another program changed meanwhile and kept.
+    fn finish_step(&self, retry: &fold::Retry) -> Result<usize, String> {
+        let kept = fold::recover(&*self.fs, self.dir(), retry)?.map_or(0, |kept| kept.len());
+        self.graphics().set_stopped(false);
+        Ok(kept)
+    }
+
     /// The project from the open cache, or from the files; `write`: a miss writes the cache.
     fn read_cached(&self, write: bool) -> Result<((Loaded, Seen), Opened), String> {
         let (dir, fs) = (self.dir(), &*self.fs);
         // A fold a crash stopped is finished before the files are read.
-        fold::recover(fs, dir, &fold::Retry::default())?;
-        let Some(ctx) = self.cache.context() else { return Ok((self.read(None)?.0, Opened::Files)) };
+        self.finish_step(&fold::Retry::default())?;
+        let Some(ctx) = self.cache.context() else { return Ok((self.read_listed(None, None, write)?.0, Opened::Files)) };
         // A folder of an older layout has no cache: its open writes nothing, the first save
         // makes it of this layout.
         if self.manifest.layout != FOLDER_LAYOUT {
-            return Ok((self.read(None)?.0, Opened::Files));
+            return Ok((self.read_listed(None, None, write)?.0, Opened::Files));
         }
         let ctx = &ctx;
         let (miss, looked) = match self.cached(ctx, write) {
@@ -642,7 +655,7 @@ impl ProjectFolder {
                 cache::unmake(fs, dir);
             }
         };
-        let ((loaded, seen), encoded) = self.read_listed(clock.map(|(taken, _)| taken), listed).inspect_err(|_| unmake())?;
+        let ((loaded, seen), encoded) = self.read_listed(clock.map(|(taken, _)| taken), listed, true).inspect_err(|_| unmake())?;
         let written = match (clock, encoded) {
             (Some(_), Some(encoded)) if !loaded.conversion.converted() && loaded.conversion.steps.is_empty() => self.write_cache(ctx, encoded, &seen),
             _ => Ok(false),
@@ -671,12 +684,13 @@ impl ProjectFolder {
         let gone_or_changed = before.iter().filter(|(rel, stamp)| now.get(*rel).is_none_or(|s| s.hash != stamp.hash)).map(|(rel, _)| (*rel).clone());
         let changed: BTreeSet<String> = gone_or_changed.chain(now.keys().filter(|rel| !cached.files.stamps.contains_key(*rel)).cloned()).collect();
         if !changed.is_empty() {
-            return match self.patched(ctx, &cached, now, &changed, taken) {
+            return match self.patched(ctx, &cached, now, &changed, taken, write) {
                 Ok(patched) => Ok((patched, Opened::Patched)),
                 Err(e) => Err((format!("files changed: {e}"), taken.map(|taken| (taken, listed)))),
             };
         }
-        let (project, named) = cached.project(fs, dir).map_err(|e| (e, None))?;
+        let cache::Decoded { mut project, named, drawn } = cached.project(fs, dir, write).map_err(|e| (e, None))?;
+        self.put_on_disk(&mut project, &drawn);
         // A stamp taken anew helps when the file's size or times changed, or when it holds
         // now and did not before; one that differs only in its time (a file dated after the
         // time taken, or without a time, hashed at every open) is not written again.
@@ -710,8 +724,8 @@ impl ProjectFolder {
     /// (another layout or format, a page file with its graphics or not named by its page, an
     /// embedded file of another name), is an error: the files are read as without a cache,
     /// which refuses the markers as before. With the time `taken` (`write`) the cache is
-    /// written anew with the sections taken.
-    fn patched(&self, ctx: &Context, cached: &cache::Cached, now: Table, changed: &BTreeSet<String>, taken: Option<std::time::SystemTime>) -> Result<(Loaded, Seen), String> {
+    /// written anew with the sections taken. `on_disk`: the drawings stay on disk (`drawn`).
+    fn patched(&self, ctx: &Context, cached: &cache::Cached, now: Table, changed: &BTreeSet<String>, taken: Option<std::time::SystemTime>, on_disk: bool) -> Result<(Loaded, Seen), String> {
         const PAGES: &str = "pages/";
         let (dir, fs) = (self.dir(), &*self.fs);
         if cached.codec() != Codec::Json {
@@ -795,7 +809,8 @@ impl ProjectFolder {
         if !documents.iter().all(|path| storage::is_embedded_name(&path[EMBEDDED.len()..])) {
             return Err("an embedded file of another name".into());
         }
-        let (project, named) = cached.project_of(fs, dir, &taken_sections, &seen.stamps, &documents)?;
+        let cache::Decoded { mut project, named, drawn } = cached.project_of(fs, dir, &taken_sections, &seen.stamps, &documents, on_disk)?;
+        self.put_on_disk(&mut project, &drawn);
         for name in named {
             seen.name(format!("{DOCUMENTS}/{name}"));
         }
@@ -821,11 +836,13 @@ impl ProjectFolder {
     /// made only for a read whose stamps have the time `taken`: that of an open that writes
     /// the cache).
     fn read(&self, taken: Option<std::time::SystemTime>) -> Result<((Loaded, Seen), Option<sections::Encoded>), String> {
-        self.read_listed(taken, None)
+        self.read_listed(taken, None, false)
     }
 
-    /// [`ProjectFolder::read`] of the files `listed` when they were listed already.
-    fn read_listed(&self, taken: Option<std::time::SystemTime>, listed: Option<Vec<stamps::Listed>>) -> Result<((Loaded, Seen), Option<sections::Encoded>), String> {
+    /// [`ProjectFolder::read`] of the files `listed` when they were listed already; `on_disk`: the
+    /// pages whose graphics file can stay on disk are put on disk (`drawn`), for an open that
+    /// remembers its files in a folder of this layout.
+    fn read_listed(&self, taken: Option<std::time::SystemTime>, listed: Option<Vec<stamps::Listed>>, on_disk: bool) -> Result<((Loaded, Seen), Option<sections::Encoded>), String> {
         let (dir, fs) = (self.dir(), &*self.fs);
         let (mut files, mut seen) = (Files::new(), Seen::default());
         let recorded = integrity::read_hashes(fs, dir);
@@ -861,9 +878,14 @@ impl ProjectFolder {
             None => e,
         };
         library::restore(&mut files, &items).map_err(name_damaged)?;
+        // The graphics files that can stay on disk are not joined into the project, nor are the
+        // embedded files only they name read (`drawn`).
+        let mut drawn = if on_disk && self.manifest.layout == FOLDER_LAYOUT { drawn::take_apart(&mut files) } else { BTreeMap::new() };
         let wanted: BTreeSet<String> = files.values().flat_map(|content| storage::named_embedded(content)).collect();
-        // The open cache reads embedded files only by the names this version gives them.
-        let named_as_now = wanted.iter().all(|path| storage::is_embedded_name(&path[EMBEDDED.len()..]));
+        // The open cache reads embedded files only by the names this version gives them (those
+        // of the drawings on disk too, when it checks them).
+        let named_by_drawings: Vec<String> = drawn.values().flat_map(|content| storage::named_embedded(content)).collect();
+        let named_as_now = wanted.iter().chain(&named_by_drawings).all(|path| storage::is_embedded_name(&path[EMBEDDED.len()..]));
         for path in wanted {
             let name = &path[EMBEDDED.len()..];
             // A missing file is reported by the reader (`storage::join`).
@@ -872,7 +894,28 @@ impl ProjectFolder {
                 files.insert(path, content);
             }
         }
-        let (project, conversion) = storage::join(&files).map_err(name_damaged)?;
+        // An embedded file a drawing on disk names and the folder lacks fails the open as it
+        // fails the join of the drawing.
+        if let Some(path) = named_by_drawings.iter().find(|path| !fs.is_file(&dir.join(DOCUMENTS).join(&path[EMBEDDED.len()..]))) {
+            return Err(name_damaged(storage::missing_file(path)));
+        }
+        let (mut project, mut conversion) = storage::join(&files).map_err(name_damaged)?;
+        // A project converted on reading takes its drawings in: the conversion may change them.
+        if !drawn.is_empty() && (conversion.converted() || !conversion.steps.is_empty()) {
+            for (id, content) in std::mem::take(&mut drawn) {
+                for path in storage::named_embedded(&content) {
+                    let name = &path[EMBEDDED.len()..];
+                    if let Ok(document) = fs.read(&dir.join(DOCUMENTS).join(name)) {
+                        seen.name(format!("{DOCUMENTS}/{name}"));
+                        files.insert(path, document);
+                    }
+                }
+                files.insert(storage::graphics::path(id), content);
+            }
+            (project, conversion) = storage::join(&files).map_err(name_damaged)?;
+        }
+        let drawn: BTreeMap<u64, (String, Vec<u8>)> = drawn.into_iter().map(|(id, content)| (id, (seen.stamps.get(&storage::graphics::path(id)).map(|s| s.hash.clone()).unwrap_or_default(), content))).collect();
+        self.put_on_disk(&mut project, &drawn);
         let encoded = if taken.is_some() && named_as_now { sections::of_files(files, &project) } else { None };
         Ok(((Loaded { project, conversion, changed }, seen), encoded))
     }
@@ -1030,21 +1073,25 @@ impl ProjectFolder {
     fn save_touching(&self, prj: &Project, touched: &mut Touched) -> Result<Saved, String> {
         // A step a crash or a refused rename stopped is finished first: later it would take its
         // files over those of this save.
-        let theirs = fold::recover(&*self.fs, self.dir(), &fold::Retry::default())?.map_or(0, |kept| kept.len());
+        let theirs = self.finish_step(&fold::Retry::default())?;
         storage::refuse_newer_index(self.fs.read(&self.dir().join(INDEX_FILE)).ok().as_deref())?;
         let mut prj = prj.clone();
         prj.sync_device_ids();
         prj.format = prj.file_format();
         let (dir, fs) = (self.dir(), &*self.fs);
         // A large record keeps the file of its own it has (`storage::split_in`).
-        let mut files = storage::split_in(&prj, &|name| fs.is_file(&dir.join(disk_name(name))))?;
+        // The graphics of the pages on disk of this folder stay as their files are (`drawn`).
+        let drawing = self.graphics();
+        let source: std::sync::Arc<dyn GraphicsSource> = drawing.clone();
+        let stay_drawn: BTreeSet<String> = prj.pages.iter().filter(|pg| drawn::stays(pg, &source)).map(|pg| storage::graphics::path(pg.id)).collect();
+        let mut files = graphics_left_on(&source, || storage::split_in(&prj, &|name| fs.is_file(&dir.join(disk_name(name)))))?;
         library::extract(&mut files)?;
         // A backup that fails (a damaged file, a full disk) does not stop the save.
         let _ = self.backup_at(now());
         make_dir(fs, &dir.join(MODELS))?;
         // The graphics file of a page that stays stays too (`storage::graphics::stay`).
         let pages: Vec<String> = walk(fs, &dir.join("pages")).iter().map(|path| rel_path(dir, path)).collect();
-        let stay = storage::graphics::stay(&pages, &files);
+        let stay = storage::graphics::stay(pages.iter().filter(|name| !stay_drawn.contains(*name)), &files);
         files.extend(stay);
         // A group file whose last record went stays, empty (`storage::emptied_groups`).
         let data: Vec<String> = walk(fs, &dir.join("data")).iter().map(|path| rel_path(dir, path)).collect();
@@ -1062,6 +1109,7 @@ impl ProjectFolder {
         }
         // The library files first (the record files lose their items), the index last.
         for (name, content) in write_order(files.iter()) {
+            drawing.before_change(name);
             if beside_their_page(fs, dir, name, &seen, |page| files.get(page)) {
                 saved.foreign += 1;
                 continue;
@@ -1075,6 +1123,10 @@ impl ProjectFolder {
         // those it read itself; the others came from elsewhere.
         let mut stayed = false;
         for top in ["pages", "data", DOCUMENTS, LIBRARY] {
+            // The embedded files of pages on disk are not in `files`: none goes while there are any.
+            if top == DOCUMENTS && !stay_drawn.is_empty() {
+                continue;
+            }
             for path in walk(fs, &dir.join(top)) {
                 let rel = rel_path(dir, &path);
                 if top == LIBRARY && !library::is_file(&rel) {
@@ -1084,7 +1136,7 @@ impl ProjectFolder {
                 if held_kind(&rel).is_some_and(|kind| held.contains(kind)) {
                     continue;
                 }
-                if (top == DOCUMENTS || rel.ends_with(".json")) && !files.contains_key(&named) {
+                if (top == DOCUMENTS || rel.ends_with(".json")) && !files.contains_key(&named) && !stay_drawn.contains(&rel) {
                     let mut old = None;
                     let known = same.contains(&rel)
                         || match seen.stamps.get(&rel) {
@@ -1098,7 +1150,9 @@ impl ProjectFolder {
                     if known && old.is_none() && touched.wants(&rel) {
                         old = fs.read(&path).ok();
                     }
-                    if known && fs.remove_file(&path).is_ok() {
+                    // A damaged graphics file of a page still held stays (`drawn`).
+                    let removable = known && drawing.before_change(&rel);
+                    if removable && fs.remove_file(&path).is_ok() {
                         if top == LIBRARY {
                             touched.file(&rel, old.as_deref(), None);
                         }
@@ -1187,7 +1241,7 @@ impl ProjectFolder {
     fn commit_touching(&self, changes: &Changeset, seq: Option<u64>, retry: &fold::Retry, touched: &mut Touched) -> Result<Saved, fold::Stopped> {
         let (dir, fs) = (self.dir(), &*self.fs);
         // A step a crash stopped is finished first; files another program changed since stay.
-        let theirs = fold::recover(fs, dir, retry)?.map_or(0, |kept| kept.len());
+        let theirs = self.finish_step(retry)?;
         storage::refuse_newer_index(self.fs.read(&dir.join(INDEX_FILE)).ok().as_deref())?;
         let _ = self.backup_at(now());
         let mut seen = SEEN.lock().ok().and_then(|all| all.get(&self.key()).cloned()).unwrap_or_else(|| hash_disk(fs, dir));
@@ -1217,8 +1271,10 @@ impl ProjectFolder {
         if self.manifest.layout < FOLDER_LAYOUT {
             attribute_own_files(fs, dir, self.manifest.layout)?;
         }
+        let drawing = self.graphics();
         let mut staged = Staged { writes: Vec::new(), written: Vec::new(), touched };
         for (name, content) in write_order(all.iter().flat_map(|set| set.iter())) {
+            drawing.before_change(name);
             if beside_their_page(fs, dir, name, &seen, |page| changes.pages.get(page)) {
                 saved.foreign += 1;
                 continue;
@@ -1240,6 +1296,10 @@ impl ProjectFolder {
             let old = if staged.touched.wants(&rel) { fs.read(&path).ok() } else { None };
             let known = same.contains(&rel) || old.as_ref().map_or_else(|| fs.read(&path).is_ok_and(|old| seen.holds(&rel, &old)), |old| seen.holds(&rel, old));
             if known {
+                // A damaged graphics file of a page still held stays (`drawn`).
+                if !drawing.before_change(&rel) {
+                    continue;
+                }
                 staged.touched.file(&rel, old.as_deref(), None);
                 gone.push(rel);
             } else if fs.is_file(&path) {
@@ -1289,6 +1349,7 @@ impl ProjectFolder {
             // files: they are known as the step leaves them, not as another program's.
             if stopped.journaled {
                 remember(self.key(), seen);
+                drawing.set_stopped(true);
             }
             return Err(stopped);
         }
@@ -1446,7 +1507,7 @@ impl ProjectFolder {
 
     /// Writes the project as a project file (`.oec`), the exchange and git format.
     pub fn export(&self, file: &Path) -> Result<(), String> {
-        let json = self.peek()?.project.to_json();
+        let json = self.peek()?.project.checked_json()?;
         self.fs.write(file, json.as_bytes()).map_err(|e| tr_fmt!("Cannot write {}: {}", file.display(), io_error(&e)))
     }
 }
@@ -1991,6 +2052,11 @@ impl ProjectFolderStore {
         Ok(ProjectFolderStore { folder: ProjectFolder::open_in(fs, manifest)?, revision: 0, last: Saved::default() })
     }
 
+    /// The source of the drawings of the pages this folder keeps on disk ([`FolderGraphics`]).
+    pub fn graphics(&self) -> std::sync::Arc<FolderGraphics> {
+        self.folder.graphics()
+    }
+
     /// Writes `prj` into the new or empty folder of `manifest` and opens it.
     pub fn create(manifest: &Path, prj: &Project) -> Result<ProjectFolderStore, String> {
         ProjectFolderStore::create_in(&fsys::native(), manifest, prj)
@@ -2092,6 +2158,15 @@ impl ProjectStore for ProjectFolderStore {
     }
     fn saved(&self) -> Saved {
         self.last
+    }
+    // The graphics of the pages on disk of this folder stay as their files are (`drawn`).
+    fn changes(&self, old: Option<&Project>, new: &Project, upgrade: bool) -> Result<Changeset, String> {
+        let source: std::sync::Arc<dyn GraphicsSource> = self.folder.graphics();
+        graphics_left_on(&source, || Changeset::between_in(old, new, upgrade, &|path| self.read_file(path).is_ok_and(|file| file.is_some())))
+    }
+    fn touched(&self, old: &Project, new: &Project, set: &ChangeSet) -> Result<Changeset, String> {
+        let source: std::sync::Arc<dyn GraphicsSource> = self.folder.graphics();
+        graphics_left_on(&source, || Changeset::touched_in(old, new, set, &|path| self.read_file(path).is_ok_and(|file| file.is_some())))
     }
     // A folder of an older layout gets the files of this one with the first commit.
     fn pages_stale(&self, base: &Project) -> Result<bool, String> {

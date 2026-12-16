@@ -328,9 +328,58 @@ writer's images, `self`). The uses of a page's fields when the accessors came:
 | `openecraft-epr` | 0 | Import: shapes and pictures of an EPLAN page, moved to `graphics_mut()` (9 uses) |
 
 No check and no report reads a drawn field: inside the analysis only `revision::pending` (through `revision::compare`)
-reaches them, and the repair of `verify` renumbers the IDs of drawn objects through `graphics_mut()`; its check of
-duplicate IDs reads them through `options::item_ids_with` inside `with_graphics`. Both have to load the graphics
-of every page once they are on disk. Tests read the fields directly and are not counted.
+reaches them, and the repair of `verify` renumbers the IDs of drawn objects through `graphics_mut()`. Since PR 8 the
+check of duplicate IDs, `Project::object_ids` and `fix_next_id` take the drawn IDs from `Page::drawn_ids` (the
+summary of a page on disk, no load), and the revision marks compare the drawing of a page on disk by hash. Tests read
+the fields directly and are not counted.
+
+**Graphics on demand (plan [3.27](../roadmap/plans/3-27-open-cache.md#6-graphics-on-demand-33), PR 8).** A project
+folder opened by a session (`ProjectFolder::load`, from the files or the open cache, folder layout 11) keeps the
+drawing of every page whose page file holds the engineering only on disk: `Page::put_on_disk` gives the page a
+`DiskCell` (the page's graphics file through the folder's `FolderGraphics`, the BLAKE3 hash of its stamp and a
+`Summary`: the drawn IDs and counts, the layers of the drawn items and whether it holds a document; a file that
+cannot be parsed at the open is `Summary::unread`, not empty), shared by every clone of the page. The open
+still reads each graphics file once, for its stamp and the summary, but parses no drawing and reads no embedded file
+it names. `graphics()` loads (once, for all clones; `FolderGraphics::loaded` counts the loads), `graphics_mut()` takes
+the drawing into the page, `with_graphics` loads for one call, `graphics_if_loaded`, `has_graphics`, `drawn_ids`,
+`drawn_counts`, `drawn_layers` and `may_hold_drawn` never load; the layer lists (`layer_names`, `layer_count`,
+`item_layer`, the renames) read `drawn_layers` and load only a page whose layers a rename changes. Two clones of a page on disk are equal without loading; the engine's
+search by ID skips a page on disk whose summary lacks the ID, and its diff of two pages of the same file skips the drawn
+lists. `Serialize` of a page on disk writes its drawing (loaded for the call), except in its engineering file; one whose
+file cannot be read is an error (`Page::try_with_graphics`), as is its graphics file in the split files of any other
+save (`Page::graphics_checked`): no copy is written without the drawing.
+
+- **Saves:** inside `graphics_left_on(source)` (the whole save of the folder and `ProjectFolderStore::changes`) a
+  page on disk not loaded, or whose file is damaged, keeps its graphics file (`Page::graphics_stay`); any other save
+  (Save as into another folder, `.oec`, `.oecp`, archives) loads the drawing. Before a save removes or writes over a
+  graphics file, the pages on disk of that file still held (undo steps) are loaded (`FolderGraphics::keep`), so an
+  undo of a deleted page still has its drawing; a file such a page cannot read is not removed. While pages are on disk a whole save removes no embedded file.
+- **Foreign changes:** a load whose file differs from the stamp, or finds no file beside its page file (a branch without the drawing),
+  takes the file (no file: an empty drawing, editable), notes it once (`FolderGraphics::take_changed`, shown by the
+  session as a note) and records the file as seen, so the next save writes over it without counting it foreign. A file that cannot be parsed marks the
+  drawing failed (`Page::graphics_failed`, shown on the page by the editor), also when a whole-project reader met
+  it (`with_graphics`); its graphics file is never written. An export that reads such a drawing fails naming the page
+  (`page_graphics::drawings_read` around every exporter of `Plugins`, printing and the share link), every file of the whole
+  project is written from `Project::checked_json` (`to_json` gives an empty text), an operation on a drawn object of the
+  page is refused, and the revision marks mark no drawn change of
+  it (what changed is not known). A file gone with its page or the whole folder (moved, a drive unplugged), or one
+  with a field of a newer version, fails too. The session tries the file again when the page is shown anew
+  (`Page::retry_graphics`). The recovery copy of such a project holds the reason instead of the project
+  (`archive::not_packed`), or nothing when the folder has every change.
+- **Unloading:** the session keeps the drawings of the 32 pages shown last (`model::RecentPages`) and drops the
+  others' that are on disk in the folder it saves to, unchanged and still those of their files as the folder last read
+  or wrote them (`GraphicsSource::holds`), in the project, the history's committed copy and the copy of the folder
+  the session writes against (`Project::unload_graphics`); the pages a front end shows beside the one worked in
+  (second pages, `Session::show_also`) count as shown. A drawing of another folder (after Save as, or a page copied from another project)
+  stays loaded: it is not read again from a folder that may change or go. Drawings also go after many files were read
+  without a page shown (an export), at most once a minute, and none goes while a step of a fold is stopped. The copies
+  of a page take one cell again (`GraphicsSource::register`), so that they read the file once.
+- **Revision marks:** `revision::compare_drawn` compares a pair where either page is on disk by the hash of the
+  graphics file (`GraphicsSource::file_hash` of the folder: `storage::graphics_file`, as the split writes it;
+  that of the released pages computed once per revision) and loads the drawings, for one call, only where they
+  differ; the changes of the drawn lists are kept by the hashes of both sides (`revision::Drawn`), so a later
+  refresh loads them again only when a side changed.
+
 
 **Group files (built so far).** Cables and harnesses, the kinds already keyed by ID, are in group files since
 split layout 5 and folder layout 8 (`storage::Rule::Group`): `data/cables/0.16-31.json` holds the cables whose IDs

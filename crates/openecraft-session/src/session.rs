@@ -11,6 +11,7 @@ use openecraft_api::{Check, Plugins, Report, Told};
 use openecraft_core::analysis::{self, Analysis, QueryDb, Issue, Progress, Step};
 use openecraft_core::engine::{EngineError, Object, Op, TypedOp};
 use openecraft_core::history::History;
+use openecraft_core::model::page_graphics::GraphicsSource;
 use openecraft_core::index::Index;
 use openecraft_core::ext::CheckQueries;
 use openecraft_core::model::{Page, PageGraphics, PageKind, Project, ReportId};
@@ -35,6 +36,12 @@ pub struct Prj {
     open: Vec<Op>,
     generation: u64,
 }
+
+/// So many graphics files read let go the drawings of the pages not shown last, not sooner
+/// than [`DRAWINGS_PAUSE_MS`] after the last time: what reads every page again and again does not
+/// read the files each time.
+const DRAWINGS_READ: usize = 100;
+const DRAWINGS_PAUSE_MS: u64 = 60_000;
 
 /// The last [`Prj::generation`] given out: every state of every open project has its own.
 static GENERATION: AtomicU64 = AtomicU64::new(0);
@@ -81,6 +88,22 @@ impl Prj {
     /// How many times the project was written (typed ops).
     pub fn writes(&self) -> u64 {
         self.writes
+    }
+
+    /// Drops the loaded drawings of the pages on disk for which `keep` is false
+    /// (`Project::unload_graphics`): no change of the project, which stays equal.
+    pub fn unload_graphics(&mut self, of: &Arc<dyn GraphicsSource>, keep: impl Fn(u64) -> bool) -> usize {
+        self.project.unload_graphics(of, keep)
+    }
+
+    /// Tries the graphics file of a page that could not be read again (`Page::retry_graphics`): no
+    /// change of the project, but a copy a view keeps holds the error.
+    fn retry_graphics(&mut self, page: u64) -> bool {
+        let retried = self.project.retry_graphics(page);
+        if retried {
+            self.changed();
+        }
+        retried
     }
 
     /// Adds `op`, applied to the project already, to the open ones; setting a property or a field or replacing an
@@ -156,6 +179,10 @@ pub struct Session {
     pub prj: Prj,
     /// Index of the page shown.
     pub page: usize,
+    /// The pages shown last, whose drawings stay loaded ([`Session::refresh`]).
+    shown_pages: openecraft_core::model::RecentPages,
+    /// The pages shown beside the page worked in ([`Session::show_also`]).
+    shown_also: Vec<u64>,
     pub history: History,
     pub analysis: Analysis,
     /// Page scans of the last analysis: only changed pages are scanned again.
@@ -203,6 +230,13 @@ pub struct Session {
     /// holds it, which every committed change is written against ([`Session::commit`]).
     /// None: the project has no folder (Save writes it).
     stored: Option<Project>,
+    /// The drawings of the pages of the folder of `stored` (plan 3.27, section 6): the only ones
+    /// the pages shown last let go ([`Session::refresh`]); its files another program changed
+    /// are noted once ([`Session::take_notes`]).
+    drawings: Option<Arc<layout::FolderGraphics>>,
+    drawings_changed: Vec<String>,
+    /// The graphics files read and the time (`clock`) when drawings were last let go.
+    drawings_dropped: (usize, u64),
     /// The files of the folder were compared with `stored` since it was attached: they are of this
     /// layout and format and name the rows it has (`ProjectStore::pages_stale`; otherwise the first
     /// write writes every file); until then the first write checks.
@@ -454,6 +488,8 @@ impl Session {
         let page = first_schematic(&prj);
         let told = Told::at(&history);
         Session {
+            shown_pages: Default::default(),
+            shown_also: Vec::new(),
             prj: Prj::new(prj, 0),
             page,
             history,
@@ -477,6 +513,9 @@ impl Session {
             working,
             copies,
             stored: None,
+            drawings: None,
+            drawings_changed: Vec::new(),
+            drawings_dropped: (0, 0),
             stored_at: None,
             folded_rev: None,
             journal: None,
@@ -718,6 +757,7 @@ impl Session {
     /// is not written to it (fold first, as Save and [`Session::replace`] do).
     pub fn attach_store(&mut self) {
         let folder = self.file_name.as_deref().map(std::path::Path::new).filter(|f| layout::is_manifest(f) && f.is_file());
+        self.drawings = folder.and_then(|f| ProjectFolderStore::open(f).ok()).map(|f| f.graphics());
         self.stored = folder.map(|_| {
             let mut base = self.prj.clone();
             // The client number registered on opening is not in the folder yet.
@@ -747,6 +787,7 @@ impl Session {
     /// is the folder as it is on disk; the project and its unsaved state stay, so that the
     /// next commit writes the recovered changes.
     pub fn attach_store_to(&mut self, base: Project) {
+        self.drawings = self.file_name.as_deref().and_then(|f| ProjectFolderStore::open(std::path::Path::new(f)).ok()).map(|f| f.graphics());
         self.stored = Some(base);
         let folder = self.file_name.as_deref().map(std::path::PathBuf::from).filter(|f| layout::is_manifest(f));
         self.attach_journal(folder);
@@ -1198,6 +1239,7 @@ impl Session {
     pub fn take_notes(&mut self) -> Vec<String> {
         let mut notes = std::mem::take(&mut self.structure_kept);
         notes.append(&mut self.refused);
+        notes.append(&mut self.drawings_changed);
         notes.extend(self.writer.take_notes().iter().map(|n| n.message()));
         notes
     }
@@ -1323,6 +1365,7 @@ impl Session {
     /// ([`Analysis::routes_pending`] until it is ready, then the analysis is built
     /// again with it).
     pub fn refresh(&mut self, plugins: &Plugins, editing: bool) {
+        self.keep_shown_drawings();
         self.refresh_analysis(plugins);
         self.tell_plugins(plugins);
         let writes = self.prj.writes();
@@ -1335,6 +1378,52 @@ impl Session {
         self.index = self.index_db.build_changed(&self.prj, changes.as_ref());
         self.index_rev = self.history.rev;
         self.index_writes = Some(writes);
+    }
+
+    /// Keeps the drawings of the pages shown last loaded and drops those of the others that
+    /// are on disk and unchanged (plan 3.27, section 6: the 32 most recent), in the project, its
+    /// history and the copy of the folder (`stored`, which shares the pages' cells). A page shown
+    /// anew whose drawing could not be read is tried again in all three.
+    fn keep_shown_drawings(&mut self) {
+        let Some(id) = self.prj.pages.get(self.page).map(|pg| pg.id) else { return };
+        let Some(drawings) = self.drawings.clone() else { return };
+        if self.shown_pages.last() != Some(id) && self.prj.retry_graphics(id) {
+            self.history.retry_graphics(id);
+            if let Some(stored) = &mut self.stored {
+                stored.retry_graphics(id);
+            }
+        }
+        let mut dropped = false;
+        for page in self.shown_also.iter().copied().chain([id]) {
+            dropped |= self.shown_pages.show(page);
+        }
+        // An export or a check that read many pages loaded them all without showing one.
+        let read = drawings.loaded();
+        if !dropped && read.abs_diff(self.drawings_dropped.0) > DRAWINGS_READ {
+            dropped = (self.clock)() >= self.drawings_dropped.1 + DRAWINGS_PAUSE_MS;
+        }
+        if dropped {
+            self.drawings_dropped = (read, (self.clock)());
+            // Only drawings of the folder saved to go: one of another folder (the project was
+            // saved as, or the page copied) is not read there again.
+            let (shown, of): (_, Arc<dyn GraphicsSource>) = (&self.shown_pages, drawings.clone());
+            self.prj.unload_graphics(&of, |page| shown.holds(page));
+            self.history.unload_graphics(&of, |page| shown.holds(page));
+            if let Some(stored) = &mut self.stored {
+                stored.unload_graphics(&of, |page| shown.holds(page));
+            }
+        }
+        let changed = drawings.take_changed().len();
+        if changed > 0 {
+            self.drawings_changed.push(openecraft_i18n::tr_fmt!("Another program changed the drawings of {} pages since the project was opened: they are shown as their files are now", changed));
+        }
+    }
+
+    /// The pages the front end shows beside the page worked in (second pages, a frozen page,
+    /// a page in a window of its own): their drawings stay loaded like those of the pages shown
+    /// last ([`Session::refresh`]).
+    pub fn show_also(&mut self, pages: Vec<u64>) {
+        self.shown_also = pages;
     }
 
     /// Tells the event handlers of `plugins` what was committed since they were last told: beside the window where there
