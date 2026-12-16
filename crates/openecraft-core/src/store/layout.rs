@@ -21,8 +21,9 @@ use super::{Changeset, Loaded, Meta, ProjectStore, Revision};
 use crate::archive::{self, ArchiveOptions, Conversion};
 use crate::fsys::{self, FileSystem, Fs, Stat};
 use crate::model::{Page, Project};
+use crate::storage::sections::{self, Codec};
 use crate::storage::stamps::{self, Stamp, Table};
-use crate::storage::{self, library, Files, EMBEDDED};
+use crate::storage::{self, graphics, library, Files, EMBEDDED};
 use crate::working_copy::{self, Place};
 use crate::zip::{self, ZipWriter};
 use openecraft_i18n::{io_error, tr, tr_fmt};
@@ -618,9 +619,9 @@ impl ProjectFolder {
         }
         let ctx = &ctx;
         let (miss, looked) = match self.cached(ctx, write) {
-            Ok(hit) => {
-                cache::log(dir, "read");
-                return Ok((hit, Opened::Cache));
+            Ok((hit, opened)) => {
+                cache::log(dir, &format!("read: {opened:?}"));
+                return Ok((hit, opened));
             }
             Err(miss) => miss,
         };
@@ -640,9 +641,9 @@ impl ProjectFolder {
                 cache::unmake(fs, dir);
             }
         };
-        let ((mut loaded, seen), apart) = self.read_listed(clock.map(|(taken, _)| taken), listed).inspect_err(|_| unmake())?;
-        let written = match clock {
-            Some(_) if apart && !loaded.conversion.converted() && loaded.conversion.steps.is_empty() => self.write_cache(ctx, &mut loaded.project, &seen),
+        let ((loaded, seen), encoded) = self.read_listed(clock.map(|(taken, _)| taken), listed).inspect_err(|_| unmake())?;
+        let written = match (clock, encoded) {
+            (Some(_), Some(encoded)) if !loaded.conversion.converted() && loaded.conversion.steps.is_empty() => self.write_cache(ctx, encoded, &seen),
             _ => Ok(false),
         };
         cache::log(dir, &format!("written: {written:?}"));
@@ -653,12 +654,12 @@ impl ProjectFolder {
     }
 
     /// The project from the open cache when every file holds the stamp the cache has of it
-    /// (`storage::stamps::check`, which hashes the files whose size or time changed); the
-    /// error says why not, with the time taken and the files listed when the files changed
-    /// (`write`), for the read of the files that follows. `write`: files hashed again with an
-    /// unchanged hash get their new stamps in the cache when that spares the next open the
-    /// hash.
-    fn cached(&self, ctx: &Context, write: bool) -> Result<(Loaded, Seen), (String, Option<Looked>)> {
+    /// (`storage::stamps::check`, which hashes the files whose size or time changed), or with
+    /// the files changed since read alone ([`ProjectFolder::patched`]); the error says why
+    /// not, with the time taken and the files listed when the files changed (`write`), for
+    /// the read of the files that follows. `write`: files hashed again with an unchanged hash
+    /// get their new stamps in the cache when that spares the next open the hash.
+    fn cached(&self, ctx: &Context, write: bool) -> Result<((Loaded, Seen), Opened), Miss> {
         let (dir, fs) = (self.dir(), &*self.fs);
         let cached = cache::read(fs, dir, ctx, FOLDER_LAYOUT).map_err(|e| (e, None))?;
         let taken = if write { cache::clock(fs, dir).map(|(taken, _)| taken) } else { None };
@@ -666,8 +667,13 @@ impl ProjectFolder {
         let now = stamps::check(fs, &listed, &cached.files.stamps, taken, &|_| true).map_err(|e| (e, None))?;
         let documents = format!("{DOCUMENTS}/");
         let before: Vec<(&String, &Stamp)> = cached.files.stamps.iter().filter(|(rel, _)| !rel.starts_with(&documents)).collect();
-        if now.len() != before.len() || before.iter().any(|(rel, stamp)| now.get(*rel).is_none_or(|s| s.hash != stamp.hash)) {
-            return Err(("files changed".into(), taken.map(|taken| (taken, listed))));
+        let gone_or_changed = before.iter().filter(|(rel, stamp)| now.get(*rel).is_none_or(|s| s.hash != stamp.hash)).map(|(rel, _)| (*rel).clone());
+        let changed: BTreeSet<String> = gone_or_changed.chain(now.keys().filter(|rel| !cached.files.stamps.contains_key(*rel)).cloned()).collect();
+        if !changed.is_empty() {
+            return match self.patched(ctx, &cached, now, &changed, taken) {
+                Ok(patched) => Ok((patched, Opened::Patched)),
+                Err(e) => Err((format!("files changed: {e}"), taken.map(|taken| (taken, listed)))),
+            };
         }
         let (project, named) = cached.project(fs, dir).map_err(|e| (e, None))?;
         // A stamp taken anew helps when the file's size or times changed, or when it holds
@@ -690,25 +696,135 @@ impl ProjectFolder {
         let changed = integrity::changed(recorded.as_ref(), &seen.folded());
         // The format of the files the cache was written from (`normalize` stamps it: 9 with standards).
         let from = project.format;
+        Ok(((Loaded { project, conversion: Conversion { from, steps: Vec::new() }, changed }, seen), Opened::Cache))
+    }
+
+    /// The project from the open cache `cached` with the files `changed` since it was written
+    /// (added, changed or removed; `now` the stamps of the files there now) read alone (plan
+    /// 3.27, section 3): a page file gives the section of its page, a graphics file the
+    /// drawing of its page; any other file (the index, `data/`, the library) the section of
+    /// the rest, read from all of those files but never from the pages; a file below `pages/`
+    /// or `data/` that is not `.json` is never read and only gets its stamp. The pages are in
+    /// the order of the index. A file with merge markers, or one that cannot be taken alone
+    /// (another layout or format, a page file with its graphics or not named by its page, an
+    /// embedded file of another name), is an error: the files are read as without a cache,
+    /// which refuses the markers as before. With the time `taken` (`write`) the cache is
+    /// written anew with the sections taken.
+    fn patched(&self, ctx: &Context, cached: &cache::Cached, now: Table, changed: &BTreeSet<String>, taken: Option<std::time::SystemTime>) -> Result<(Loaded, Seen), String> {
+        const PAGES: &str = "pages/";
+        let (dir, fs) = (self.dir(), &*self.fs);
+        if cached.codec() != Codec::Json {
+            return Err("the sections are not in the form of the files".into());
+        }
+        // Files below `pages/` and `data/` that are not `.json` (`.DS_Store`, `*.orig` of a
+        // merge tool, editor backups) are never read: they keep their stamps, nothing more.
+        let sha256 = cached.files.sha256.iter().filter(|(rel, _)| now.contains_key(*rel) && !changed.contains(*rel)).map(|(rel, h)| (rel.clone(), h.clone())).collect();
+        let changed: BTreeSet<&String> = changed.iter().filter(|rel| rel.ends_with(".json") || !(rel.starts_with(PAGES) || rel.starts_with("data/"))).collect();
+        let page_of = |rel: &str| sections::page_id(rel).or_else(|| graphics::page_file(rel).as_deref().and_then(sections::page_id));
+        if let Some(other) = changed.iter().find(|rel| rel.starts_with(PAGES) && page_of(rel).is_none()) {
+            return Err(format!("{other} is no file of a page"));
+        }
+        let recorded = integrity::read_hashes(fs, dir);
+        // Files read as the check of the stamps found them.
+        let read_all = |names: &[&String], stamps: &Table| -> Result<Files, String> {
+            let read = crate::parallel::par_map(names, |rel| -> Result<(String, Vec<u8>), String> {
+                let path = dir.join(rel);
+                let content = fs.read(&path).map_err(|e| cannot_read(&path, &e))?;
+                if stamps.get(*rel).is_none_or(|stamp| stamp.hash != stamps::hash(&content)) {
+                    return Err(format!("{rel} changed while it was read"));
+                }
+                Ok(((*rel).clone(), content))
+            });
+            read.into_iter().collect()
+        };
+        let present: Vec<&String> = changed.iter().copied().filter(|rel| now.contains_key(*rel)).collect();
+        let read = read_all(&present, &now)?;
+        let mut seen = Seen { stamps: now, sha256 };
+        for (rel, content) in &read {
+            let stamp = seen.stamps.get(rel).cloned().unwrap_or_default();
+            seen.insert(rel.clone(), stamp, content, recorded.as_ref());
+        }
+        // The markers as the read of the files checks them: in the files this app did not
+        // write as they are now.
+        let flagged = integrity::changed(recorded.as_ref(), &seen.folded());
+        for (rel, content) in read.iter().filter(|(rel, _)| rel.ends_with(".json")) {
+            if recorded.is_none() || flagged.binary_search(rel).is_ok() {
+                integrity::check_markers(rel, content)?;
+            }
+        }
+        let index = match read.get(INDEX_FILE) {
+            Some(content) => content.clone(),
+            None => read_all(&[&INDEX_FILE.to_string()], &seen.stamps)?.remove(INDEX_FILE).unwrap_or_default(),
+        };
+        let order = storage::page_order(&index, seen.stamps.keys().filter(|rel| rel.starts_with(PAGES))).ok_or("the index is not of this layout and format")?;
+        if order.iter().collect::<BTreeSet<_>>().len() != order.len() {
+            return Err("the index names a page twice".into());
+        }
+        // The rest of the project, from all files but the pages, when one of them changed.
+        let rest = if changed.iter().any(|rel| !rel.starts_with(PAGES)) {
+            let others: Vec<&String> = seen.stamps.keys().filter(|rel| !rel.starts_with(PAGES) && !read.contains_key(*rel)).collect();
+            let others = read_all(&others, &seen.stamps)?;
+            let (mut files, mut items) = (Files::new(), Files::new());
+            for (rel, content) in read.iter().filter(|(rel, _)| !rel.starts_with(PAGES)).chain(&others) {
+                match rel {
+                    rel if rel == INDEX_FILE => files.insert(storage::INDEX.to_string(), content.clone()),
+                    rel if rel.starts_with(&format!("{LIBRARY}/")) => items.insert(rel.clone(), content.clone()),
+                    rel => files.insert(rel.clone(), content.clone()),
+                };
+            }
+            library::restore(&mut files, &items)?;
+            Some(storage::join_rest(&files)?.ok_or("the index is not of this layout and format")?)
+        } else {
+            None
+        };
+        let kept: BTreeMap<&str, &[u8]> = cached.sections().collect();
+        let mut taken_sections: Vec<(&str, &[u8])> = Vec::with_capacity(order.len() + 1);
+        taken_sections.push((sections::REST, rest.as_deref().or_else(|| kept.get(sections::REST).copied()).ok_or("the cache has no rest")?));
+        for path in &order {
+            let id = sections::page_id(path).ok_or_else(|| format!("{path} is not named by its page"))?;
+            let section = match read.get(path) {
+                Some(content) if graphics::engineering_only(content) == Some(id) => content.as_slice(),
+                Some(_) => return Err(format!("{path} holds more than the engineering of its page")),
+                None if seen.stamps.contains_key(path) => kept.get(path.as_str()).copied().ok_or_else(|| format!("{path} is not in the cache"))?,
+                None => return Err(format!("{path} is missing")),
+            };
+            taken_sections.push((path.as_str(), section));
+        }
+        let documents: BTreeSet<String> = taken_sections.iter().flat_map(|(_, bytes)| storage::named_embedded(bytes)).collect();
+        if !documents.iter().all(|path| storage::is_embedded_name(&path[EMBEDDED.len()..])) {
+            return Err("an embedded file of another name".into());
+        }
+        let (project, named) = cached.project_of(fs, dir, &taken_sections, &seen.stamps, &documents)?;
+        for name in named {
+            seen.name(format!("{DOCUMENTS}/{name}"));
+        }
+        if taken.is_some() {
+            let files = cache::Files { stamps: seen.stamps.clone(), sha256: seen.sha256.clone(), documents };
+            let written = cached.rewrite(fs, dir, ctx, FOLDER_LAYOUT, &files, &taken_sections);
+            cache::log(dir, &format!("written with the files changed: {written:?}"));
+        }
+        let changed = integrity::changed(recorded.as_ref(), &seen.folded());
+        let from = project.format;
         Ok((Loaded { project, conversion: Conversion { from, steps: Vec::new() }, changed }, seen))
     }
 
-    /// Writes the open cache of `prj`, which the files `seen` hold; best effort: an error is
-    /// no error of the open or save.
-    fn write_cache(&self, ctx: &Context, prj: &mut Project, seen: &Seen) -> Result<bool, String> {
+    /// Writes the open cache of the sections `encoded` of the files `seen`; best effort: an
+    /// error is no error of the open or save.
+    fn write_cache(&self, ctx: &Context, encoded: sections::Encoded, seen: &Seen) -> Result<bool, String> {
         let (dir, fs) = (self.dir(), &*self.fs);
-        cache::write(fs, dir, ctx, FOLDER_LAYOUT, prj, cache::Files { stamps: seen.stamps.clone(), sha256: seen.sha256.clone(), documents: BTreeSet::new() })
+        cache::write(fs, dir, ctx, FOLDER_LAYOUT, encoded, cache::Files { stamps: seen.stamps.clone(), sha256: seen.sha256.clone(), documents: BTreeSet::new() })
     }
 
-    /// The project of the files, the files seen and whether its sections give the project as
-    /// the files do (`storage::sections::fit`, checked only for a read whose stamps have the
-    /// time `taken`: that of an open that writes the cache).
-    fn read(&self, taken: Option<std::time::SystemTime>) -> Result<((Loaded, Seen), bool), String> {
+    /// The project of the files, the files seen and their sections for the open cache
+    /// (`storage::sections::of_files`: none when they do not give the project as the files do;
+    /// made only for a read whose stamps have the time `taken`: that of an open that writes
+    /// the cache).
+    fn read(&self, taken: Option<std::time::SystemTime>) -> Result<((Loaded, Seen), Option<sections::Encoded>), String> {
         self.read_listed(taken, None)
     }
 
     /// [`ProjectFolder::read`] of the files `listed` when they were listed already.
-    fn read_listed(&self, taken: Option<std::time::SystemTime>, listed: Option<Vec<stamps::Listed>>) -> Result<((Loaded, Seen), bool), String> {
+    fn read_listed(&self, taken: Option<std::time::SystemTime>, listed: Option<Vec<stamps::Listed>>) -> Result<((Loaded, Seen), Option<sections::Encoded>), String> {
         let (dir, fs) = (self.dir(), &*self.fs);
         let (mut files, mut seen) = (Files::new(), Seen::default());
         let recorded = integrity::read_hashes(fs, dir);
@@ -756,8 +872,8 @@ impl ProjectFolder {
             }
         }
         let (project, conversion) = storage::join(&files).map_err(name_damaged)?;
-        let fit = taken.is_some() && named_as_now && storage::sections::fit(&files, &project);
-        Ok(((Loaded { project, conversion, changed }, seen), fit))
+        let encoded = if taken.is_some() && named_as_now { sections::of_files(files, &project) } else { None };
+        Ok(((Loaded { project, conversion, changed }, seen), encoded))
     }
 
     /// Takes the daily backup ([`integrity::backup_due`]) from the files of the folder as
@@ -981,7 +1097,8 @@ impl ProjectFolder {
             if let Some((taken, _)) = clock {
                 restamp(fs, dir, &mut seen, taken);
             }
-            let written = self.write_cache(&ctx, &mut prj, &seen);
+            // The files were written from this project: its sections are theirs.
+            let written = sections::encode(&mut prj, cache::CODEC).and_then(|encoded| encoded.map_or(Ok(false), |encoded| self.write_cache(&ctx, encoded, &seen)));
             cache::log(dir, &format!("written after a save: {written:?}"));
             if written != Ok(true) && clock.is_some_and(|(_, made)| made) {
                 cache::unmake(fs, dir);
@@ -1423,6 +1540,9 @@ fn listed_files(fs: &dyn FileSystem, dir: &Path) -> Result<Vec<stamps::Listed>, 
 /// The time an open took and the files it listed then.
 type Looked = (std::time::SystemTime, Vec<stamps::Listed>);
 
+/// Why the open cache was not taken, with what its check looked at when it got that far.
+type Miss = (String, Option<Looked>);
+
 /// Where an open of a folder took its project from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Opened {
@@ -1432,6 +1552,8 @@ pub(crate) enum Opened {
     Written,
     /// The open cache.
     Cache,
+    /// The open cache with the files changed since read alone.
+    Patched,
 }
 
 /// The files of the project folder of `manifest` as its reader lists them (the index as
