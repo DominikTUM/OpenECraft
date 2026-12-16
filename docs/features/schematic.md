@@ -393,8 +393,11 @@ MCP: `add_text`, `update_text`.
 ## Schematic graphics
 
 Lines, rectangles, circles, ellipses, arcs, sectors (*Insert › Graphics › Sector*:
-centre, start point and end point, closed by the two radii), polylines and
-polygons (width, colour, dashed, filled), dimensions (aligned / horizontal / vertical,
+centre, start point and end point, closed by the two radii), polylines,
+polygons, splines (*Insert › Graphics › Spline*: a smooth curve through the clicked
+points, a centripetal Catmull-Rom curve, open or closed by *Closed curve* in its
+properties; Bézier curves in the PDF and SVG export, a polyline along the curve in the DXF
+and DWG export) (width, colour, dashed, filled), dimensions (aligned / horizontal / vertical,
 scale, unit), PNG / JPEG images (also in the PDF and SVG export). **Layers**
 (navigator › Layers): visible, locked, printed, colour, line type, line weight, text height,
 bold / italic, transparency and plot style name; new items land on the default layer of their kind;
@@ -407,7 +410,7 @@ other projects as a settings scheme (the whole scheme carries them too).
 A selected item shows **grips** that change its size or shape while dragged, on the
 grid: the corners and edge middles of rectangles, ellipses, structure boxes and device
 boxes, the corners of images (the aspect ratio is kept), the ends and corner points of
-lines, polylines, polygons and dimensions, four points on a circle for its radius and
+lines, polylines, polygons and dimensions, the points a spline runs through, four points on a circle for its radius and
 both ends of an arc or a sector. A round **turning handle** above a selected shape, image or text
 turns it about its middle, in steps of 15° (1° with Alt held) with the angle shown
 beside the pointer; rectangles, ellipses and images keep the angle (*Rotation* in their
@@ -421,7 +424,8 @@ equipment layouts and floor plans drawn to scale.
 
 Command line / MCP: `add_shape` draws a line, rectangle, circle, ellipse, arc, sector,
 polyline or polygon with its points, line type (solid or dashed), line width, colour,
-fill and layer and returns its id; `update_shape` changes its points and pen. A shape
+fill and layer and returns its id; `update_shape` changes its points and pen. `spline`
+makes a polyline or polygon the smooth curve through its points. A shape
 draws dash-dot on a layer of that line type.
 
 ## Wire crossings and T-connections
