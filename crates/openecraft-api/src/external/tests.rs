@@ -693,6 +693,16 @@ fn panes_are_read_from_describe_and_answered_by_pane() {
 }
 
 #[test]
+fn symbols_are_read_from_describe() {
+    let info = Info { id: "symbols".into(), name: Text::Owned("Symbols".into()), version: "1".into(), description: Text::Owned(String::new()) };
+    let plugin = External::new(info, Arc::new(|_: &Value| Ok(json!({ "symbols": [{ "key": "user:ext_lamp", "name": "Lamp", "library": "Ext", "letter": "P" }] }))));
+    let mut p = Plugins::default();
+    p.add(&plugin, Origin::External("symbols".into())).unwrap();
+    let s: Vec<_> = p.symbols().collect();
+    assert_eq!((s.len(), s[0].key.as_str(), s[0].library.as_str()), (1, "user:ext_lamp", "Ext"));
+}
+
+#[test]
 fn hosts_advertise_cross_section_wire_labels() {
     assert!(PROJECT_FEATURES.contains(&"wire_cross_section_labels"));
 }

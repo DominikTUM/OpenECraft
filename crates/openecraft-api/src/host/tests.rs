@@ -915,6 +915,99 @@ fn a_pane_of_a_plugin_shows_a_table_of_the_project_while_the_plugin_is_on() {
     assert!(p.pane("page_count").is_none() && p.panes().next().is_none());
 }
 
+/// A plugin (id) with a user symbol of the key given.
+struct Lamp(&'static str, &'static str);
+
+impl Plugin for Lamp {
+    fn info(&self) -> Info {
+        Info { id: self.0.into(), name: Text::Borrowed("Lamp"), version: "1".into(), description: Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        reg.symbol(openecraft_core::model::symlib::UserSymbol { key: self.1.into(), name: "Lamp".into(), library: "Plugin".into(), letter: "P".into(), ..Default::default() });
+        Ok(())
+    }
+}
+
+#[test]
+fn a_symbol_of_a_plugin_goes_into_the_project_library_with_its_first_placement() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    assert!(p.add(&Lamp("bad", "lamp"), Origin::BuiltIn).unwrap_err().contains("lamp"), "a key without user:");
+    assert!(p.add(&Lamp("half", "user:lamp@0.5"), Origin::BuiltIn).unwrap_err().contains("user:lamp@0.5"), "the key of a scaled symbol");
+    p.add(&Lamp("lamps", "user:plugin_lamp"), Origin::BuiltIn).unwrap();
+    assert!(p.add(&Lamp("more_lamps", "user:plugin_lamp"), Origin::BuiltIn).unwrap_err().contains("user:plugin_lamp"), "a key another plugin has");
+    let mut prj = demo_project();
+    let page = prj.pages.iter().find(|pg| pg.kind == openecraft_core::model::PageKind::Schematic).unwrap().name.clone();
+    let mut h = History::new(&prj);
+    let before = prj.clone();
+    let place = |p: &Plugins, h: &mut History, prj: &mut Project| {
+        p.run_txn(p.command("place_symbol").unwrap(), h, prj, EngineOrigin::Mcp, false, &args(json!({ "page": page, "symbol": "user:plugin_lamp", "x": 40, "y": 40 })))
+    };
+    place(&p, &mut h, &mut prj).unwrap();
+    assert!(prj.symbols.iter().any(|s| s.key == "user:plugin_lamp") && h.undo_steps() == 1, "the definition and the symbol in one step");
+    assert!(p.symbols_to_add(&prj, None).is_empty());
+    place(&p, &mut h, &mut prj).unwrap();
+    assert_eq!(prj.symbols.iter().filter(|s| s.key == "user:plugin_lamp").count(), 1, "copied once");
+    h.undo(&mut prj);
+    h.undo(&mut prj);
+    assert_eq!(prj, before);
+    // Without the plugin the key is unknown again.
+    p.set_enabled("lamps", false);
+    assert!(place(&p, &mut h, &mut prj).is_err());
+}
+
+/// A plugin with a symbol that was ordered by hand in the project it was saved from.
+struct Keyed;
+
+impl Plugin for Keyed {
+    fn info(&self) -> Info {
+        Info { id: "keyed".into(), name: Text::Borrowed("Keyed"), version: "1".into(), description: Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        reg.symbol(openecraft_core::model::symlib::UserSymbol { key: "user:keyed".into(), name: "Keyed".into(), library: "Plugin".into(), sort_key: "a".into(), ..Default::default() });
+        Ok(())
+    }
+}
+
+#[test]
+fn a_symbol_of_a_plugin_follows_the_manual_order_of_the_project_library() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&Keyed, Origin::BuiltIn).unwrap();
+    let mut prj = demo_project();
+    prj.symbols.push(openecraft_core::model::symlib::UserSymbol { key: "user:own".into(), name: "Own".into(), library: "Plugin".into(), sort_key: "n".into(), ..Default::default() });
+    let page = prj.pages.iter().find(|pg| pg.kind == openecraft_core::model::PageKind::Schematic).unwrap().name.clone();
+    // Without an undo history (`Plugins::run`) the command brings the symbol along too.
+    p.run(p.command("place_symbol").unwrap(), &mut prj, &args(json!({ "page": page, "symbol": "user:keyed", "x": 40, "y": 40 }))).unwrap();
+    let order: Vec<&str> = prj.symbols.library_order("Plugin").into_iter().map(|i| prj.symbols[i].key.as_str()).collect();
+    assert_eq!(order, ["user:own", "user:keyed"]);
+}
+
+#[test]
+fn a_command_without_a_plugin_symbol_leaves_the_symbol_library_shared() {
+    let mut p = Plugins::default();
+    p.add(&Buttons("tidy_names"), Origin::BuiltIn).unwrap();
+    let mut prj = demo_project();
+    prj.symbols.push(openecraft_core::model::symlib::UserSymbol { key: "user:own".into(), ..Default::default() });
+    let mut h = History::new(&prj);
+    let before = prj.clone();
+    p.run_txn(p.command("tidy_names").unwrap(), &mut h, &mut prj, EngineOrigin::Mcp, false, &args(json!({}))).unwrap();
+    assert!(prj.symbols.same_snapshot(&before.symbols), "not copied, so its definitions are not built again");
+}
+
+#[test]
+fn a_scaled_key_of_a_plugin_symbol_copies_the_symbol_it_scales() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&Lamp("lamps", "user:plugin_lamp"), Origin::BuiltIn).unwrap();
+    let mut prj = demo_project();
+    let page = prj.pages.iter().find(|pg| pg.kind == openecraft_core::model::PageKind::Schematic).unwrap().name.clone();
+    let mut h = History::new(&prj);
+    let key = openecraft_core::symlib::scaled_key("user:plugin_lamp", 2.0);
+    assert_ne!(key, "user:plugin_lamp");
+    p.run_txn(p.command("place_symbol").unwrap(), &mut h, &mut prj, EngineOrigin::Mcp, false, &args(json!({ "page": page, "symbol": key, "x": 40, "y": 40 }))).unwrap();
+    assert!(prj.symbols.iter().any(|s| s.key == "user:plugin_lamp") && prj.symbol(&key).is_some());
+}
+
 fn scoped() -> (Plugins, std::sync::Arc<std::sync::Mutex<Vec<usize>>>, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
     let (asked, ran): (std::sync::Arc<std::sync::Mutex<Vec<usize>>>, std::sync::Arc<std::sync::atomic::AtomicUsize>) = Default::default();
     let mut p = Plugins::default();
