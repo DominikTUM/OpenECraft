@@ -306,7 +306,7 @@ pub fn reorganize(manifest: &Path) -> Result<(PathBuf, Saved, Loaded), String> {
     let Some(name) = dir.file_name().map(|n| n.to_string_lossy().into_owned()) else {
         return Err(tr_fmt!("{} is at the root of a drive: no copy of the original can be kept beside it; move the project into a folder of its own first", manifest.display()));
     };
-    let today = openecraft_parts::date_from_unix(now());
+    let today = openecraft_parts::date_from_unix(now(fs));
     let backup = (1..).map(|n| dir.with_file_name(if n == 1 { format!("{name}.reorganized-{today}.bak") } else { format!("{name}.reorganized-{today}-{n}.bak") })).find(|b| !fs.exists(b)).unwrap_or_default();
     // Read first: a folder that cannot be read (or is of a newer format) leaves no copy behind.
     let folder = ProjectFolder::open(manifest)?;
@@ -408,6 +408,8 @@ pub struct ProjectFolder {
     pub manifest: Manifest,
     /// Who the open cache is for (`store::cache`).
     pub(crate) cache: CacheFor,
+    /// Takes the daily backup ([`ProjectFolderStore::without_backup`]).
+    backup: bool,
 }
 
 thread_local! {
@@ -502,8 +504,8 @@ impl ProjectFolder {
         }
         make_dir(&**fs, dir)?;
         // A project of its own: a new ID, and nothing of the working copy it was.
-        let manifest = Manifest { id: new_id(dir, &prj.info.name), standards: vec!["general".into()], ..Default::default() };
-        let folder = ProjectFolder { fs: fs.clone(), manifest_path: manifest_path.to_path_buf(), manifest, cache: CacheFor::None };
+        let manifest = Manifest { id: new_id(&**fs, dir, &prj.info.name), standards: vec!["general".into()], ..Default::default() };
+        let folder = ProjectFolder { fs: fs.clone(), manifest_path: manifest_path.to_path_buf(), manifest, cache: CacheFor::None, backup: true };
         folder.save(&prj.as_new_project())?;
         ProjectFolder::open_in(fs, manifest_path)
     }
@@ -528,7 +530,7 @@ impl ProjectFolder {
         if data.layout > FOLDER_LAYOUT || data.layout == DB_LAYOUT {
             return Err(crate::error_kind::coded(crate::error_kind::ErrorKind::NeedsUpgrade, tr_fmt!("The project was written by a newer version (file layout {})", data.layout)));
         }
-        Ok(ProjectFolder { fs: fs.clone(), manifest_path: manifest.to_path_buf(), manifest: data, cache: CacheFor::opened() })
+        Ok(ProjectFolder { fs: fs.clone(), manifest_path: manifest.to_path_buf(), manifest: data, cache: CacheFor::opened(), backup: true })
     }
 
     /// The manifest on disk: none when there is none, an error when it is damaged or
@@ -544,7 +546,7 @@ impl ProjectFolder {
     /// own); the project files stay as they are. Returns the new ID.
     pub fn renew_id(&mut self) -> Result<String, String> {
         let base = self.disk_manifest()?.unwrap_or_else(|| self.manifest.clone());
-        let id = new_id(self.dir(), &base.name);
+        let id = new_id(&*self.fs, self.dir(), &base.name);
         let manifest = Manifest { id: id.clone(), ..base };
         let json = serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "
 ";
@@ -925,6 +927,9 @@ impl ProjectFolder {
     /// file keeps the backup it has. Returns whether a backup was written.
     /// shortcut: on the calling thread, from the disk; the target writes it from memory while people keep working
     fn backup_at(&self, now: u64) -> Result<bool, String> {
+        if !self.backup {
+            return Ok(false);
+        }
         let today = openecraft_parts::date_from_unix(now);
         let looked = BACKED.lock().ok().and_then(|b| b.get(&self.key()).cloned());
         if looked.is_some_and(|(day, retry)| day == today && now < retry) || !self.fs.is_file(&self.manifest_path) {
@@ -1087,7 +1092,7 @@ impl ProjectFolder {
         let mut files = graphics_left_on(&source, || storage::split_in(&prj, &|name| fs.is_file(&dir.join(disk_name(name)))))?;
         library::extract(&mut files)?;
         // A backup that fails (a damaged file, a full disk) does not stop the save.
-        let _ = self.backup_at(now());
+        let _ = self.backup_at(now(&*self.fs));
         make_dir(fs, &dir.join(MODELS))?;
         // The graphics file of a page that stays stays too (`storage::graphics::stay`).
         let pages: Vec<String> = walk(fs, &dir.join("pages")).iter().map(|path| rel_path(dir, path)).collect();
@@ -1243,7 +1248,7 @@ impl ProjectFolder {
         // A step a crash stopped is finished first; files another program changed since stay.
         let theirs = self.finish_step(retry)?;
         storage::refuse_newer_index(self.fs.read(&dir.join(INDEX_FILE)).ok().as_deref())?;
-        let _ = self.backup_at(now());
+        let _ = self.backup_at(now(fs));
         let mut seen = SEEN.lock().ok().and_then(|all| all.get(&self.key()).cloned()).unwrap_or_else(|| hash_disk(fs, dir));
         let mut saved = Saved { foreign: theirs, ..Saved::default() };
         // The items of the library go to their own files; their record files in `data/`
@@ -2021,15 +2026,22 @@ pub fn file_stem(name: &str) -> String {
     }
 }
 
-/// Seconds since 1970 (the day of the daily backup).
-fn now() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+/// Seconds since 1970 by the clock of the file system (the day of the daily backup): std
+/// has none in the browser.
+fn now(fs: &dyn FileSystem) -> u64 {
+    fs.now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-/// shortcut: a hash of name, folder, time and a random number, no UUID; the ID of 2.1 replaces it
-fn new_id(dir: &Path, name: &str) -> String {
-    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-    storage::sha256(format!("{name}|{}|{nanos}|{}|{}", dir.display(), std::process::id(), working_copy::random()).as_bytes())[..32].to_string()
+/// IDs made by this process, so that two of one moment and file system differ.
+static NEW_IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// shortcut: a hash of name, folder, time and random numbers, no UUID; the ID of 2.1 replaces it.
+/// The time and a number of its own come from the file system: std has neither a clock nor a
+/// process in the browser.
+fn new_id(fs: &dyn FileSystem, dir: &Path, name: &str) -> String {
+    let nanos = fs.now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+    let count = NEW_IDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    storage::sha256(format!("{name}|{}|{nanos}|{}|{count}|{}", dir.display(), fs.nonce(), working_copy::random()).as_bytes())[..32].to_string()
 }
 
 /// A project folder as a [`ProjectStore`]: the same trait the memory and split folder
@@ -2050,6 +2062,13 @@ impl ProjectFolderStore {
     /// [`ProjectFolderStore::open`] on the file system `fs`.
     pub fn open_in(fs: &Fs, manifest: &Path) -> Result<ProjectFolderStore, String> {
         Ok(ProjectFolderStore { folder: ProjectFolder::open_in(fs, manifest)?, revision: 0, last: Saved::default() })
+    }
+
+    /// The folder without the daily backup: one nobody opens by hand, which must not keep the
+    /// project of before (the autosave of the web editor).
+    pub fn without_backup(mut self) -> ProjectFolderStore {
+        self.folder.backup = false;
+        self
     }
 
     /// The source of the drawings of the pages this folder keeps on disk ([`FolderGraphics`]).

@@ -256,7 +256,13 @@ a la página, la compilación de versión también `THIRD-PARTY-LICENSES.html`
 la compilación); conserve estos archivos al alojar la página.
 
 En el navegador, «Guardar» descarga el archivo de proyecto y «Abrir» usa el selector de
-archivos.
+archivos. El proyecto de la sesión se conserva como carpeta de proyecto en el sistema de
+archivos privado del navegador (OPFS), que el worker `opfs.js` escribe archivo por
+archivo; un proyecto que una versión anterior guardaba en IndexedDB se traslada allí una
+vez. Una segunda pestaña del editor empieza con el proyecto de la carpeta y, como un
+navegador sin ese sistema de archivos o que no puede mover sus archivos, conserva sus
+copias en IndexedDB; el siguiente inicio restaura la copia modificada en último lugar, y
+una carpeta que la página no pudo leer conserva su proyecto.
 
 ### Aviso legal de un editor web
 

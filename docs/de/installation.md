@@ -255,7 +255,13 @@ unter Windows `licenses.ps1`, von trunk nach dem Build ausgeführt); diese Datei
 gehören beim Hosten der Seite dazu.
 
 Im Browser lädt „Speichern“ die Projektdatei herunter und „Öffnen“ verwendet die
-Dateiauswahl.
+Dateiauswahl. Das Projekt der Sitzung liegt als Projektordner im privaten Dateisystem des
+Browsers (OPFS), das der Worker `opfs.js` Datei für Datei schreibt; ein Projekt, das eine
+frühere Version in IndexedDB hielt, zieht einmal dorthin um. Ein zweiter Tab des Editors
+beginnt mit dem Projekt des Ordners und hält seine Sicherungen, wie ein Browser ohne
+dieses Dateisystem oder ohne Verschieben seiner Dateien, in IndexedDB; der nächste Start
+stellt die zuletzt geänderte Kopie wieder her, und ein Ordner, den die Seite nicht lesen
+konnte, behält sein Projekt.
 
 ### Impressum eines Web-Editors
 

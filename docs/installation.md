@@ -236,7 +236,13 @@ page, the release build also `THIRD-PARTY-LICENSES.html` (`installer/web/license
 on Windows `licenses.ps1`, run by trunk after the build); keep these files when hosting
 the page.
 
-In the browser "Save" downloads the project file and "Open" uses the file picker.
+In the browser "Save" downloads the project file and "Open" uses the file picker. The
+project of the session is kept as a project folder in the browser's private file system
+(OPFS), which the worker `opfs.js` writes file by file; a project an earlier version kept
+in IndexedDB moves there once. A second tab of the editor starts with the project of the folder
+and, like a browser without that file system or without moving its files, keeps its saves
+in IndexedDB; the next start restores the copy changed last, and a folder the page could
+not read keeps its project.
 
 ### Legal notice of a web editor
 

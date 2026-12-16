@@ -259,7 +259,13 @@ côté de la page, la construction de version aussi `THIRD-PARTY-LICENSES.html`
 construction) ; conservez ces fichiers quand vous hébergez la page.
 
 Dans le navigateur, « Enregistrer » télécharge le fichier de projet et « Ouvrir » utilise
-le sélecteur de fichiers.
+le sélecteur de fichiers. Le projet de la session est conservé comme dossier de projet dans
+le système de fichiers privé du navigateur (OPFS), que le worker `opfs.js` écrit fichier
+par fichier ; un projet qu'une version antérieure gardait dans IndexedDB y est déplacé une
+fois. Un deuxième onglet de l'éditeur commence avec le projet du dossier et, comme un
+navigateur sans ce système de fichiers ou qui ne sait pas déplacer ses fichiers, garde ses
+sauvegardes dans IndexedDB ; le démarrage suivant restaure la copie modifiée en dernier, et un
+dossier que la page n'a pas pu lire garde son projet.
 
 ### Mentions légales d'un éditeur web
 
