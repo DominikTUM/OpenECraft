@@ -349,7 +349,7 @@ fn a_fold_writes_only_the_files_the_operations_touched() {
     let page = format!("pages/{id}.json");
     assert_eq!(changes.pages.keys().collect::<Vec<_>>(), vec![&page], "the page touched, not the others");
     assert!(changes.removed.is_empty());
-    let saved = store.commit_folded(&changes, Some(7), &fold::Retry::default()).unwrap();
+    let saved = store.commit_folded(&changes, Some(7), &fold::Retry::default(), None).unwrap();
     assert_eq!(saved, Saved { changed: 1, foreign: 0 });
     let after = project_files(&fs, dir);
     let written: Vec<&String> = after.iter().filter(|(rel, content)| before.get(*rel) != Some(content)).map(|(rel, _)| rel).collect();
@@ -374,7 +374,7 @@ fn a_fold_leaves_the_files_a_full_save_writes() {
         let base = store.load().unwrap().project;
         let (new, set) = edited(&base, edit);
         let changes = store.touched(&base, &new, &set).unwrap();
-        store.commit_folded(&changes, Some(1), &fold::Retry::default()).unwrap();
+        store.commit_folded(&changes, Some(1), &fold::Retry::default(), None).unwrap();
         let mut full = ProjectFolderStore::open_in(&mem, &saved).unwrap();
         full.load().unwrap();
         full.save(&new).unwrap();
@@ -403,7 +403,7 @@ fn a_file_another_program_changed_is_merged_by_a_fold_not_overwritten() {
     // The fold changes the first one.
     let (new, set) = edited(&old, |p| p.cables[first].description = "ours".into());
     let changes = store.touched(&old, &new, &set).unwrap();
-    let saved = store.commit_folded(&changes, Some(3), &fold::Retry::default()).unwrap();
+    let saved = store.commit_folded(&changes, Some(3), &fold::Retry::default(), None).unwrap();
     assert_eq!(saved.foreign, 0, "merged record by record");
     let read = ProjectFolderStore::open_in(&mem, &manifest).unwrap().load().unwrap().project;
     assert_eq!(read.cables[first].description, "ours");
@@ -414,7 +414,7 @@ fn a_file_another_program_changed_is_merged_by_a_fold_not_overwritten() {
     let mut store = ProjectFolderStore::open_in(&mem, &manifest).unwrap();
     let (newer, set) = edited(&new, |p| p.pages[1].name.push('!'));
     let changes = store.touched(&new, &newer, &set).unwrap();
-    let saved = store.commit_folded(&changes, Some(4), &fold::Retry::default()).unwrap();
+    let saved = store.commit_folded(&changes, Some(4), &fold::Retry::default(), None).unwrap();
     assert_eq!(saved.foreign, 1);
     assert_eq!(fs.read(&dir.join(format!("pages/{id}.json"))).unwrap(), b"{\"theirs\":true}");
 }

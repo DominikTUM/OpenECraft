@@ -293,7 +293,13 @@ Layers, bottom up (a module may use its own layer and the layers below):
    journal whose files cannot all be read is not opened), and keeps the lines it cannot
    write in memory; one writer per folder; the session of a project folder feeds it and
    folds it into the files of the pages the transactions touched, `Changeset::touched_in`,
-   writing `journal/seq.json` with them, roadmap 3.26 PR 2),
+   writing `journal/seq.json` with them, roadmap 3.26 PR 2);
+   `store/history` writes the
+   revision lines of the library items, roadmap 3.13: a save or commit with a `Writer` (one per open
+   project, kept by the editor's and the command line's sessions) appends the entries of the item files
+   it added, changed, renamed or removed (ID, key, hash, previous hash) to
+   `history/<client>/<date>-<copy>-<session>.jsonl` under `journal/history.lock`, the working copy's
+   ID and number kept in the computer's record (`working_copy::Computer::copies`)),
    `share` (share links: the project in
    the address of the web editor), `collab`, `projects` (also the project name rules, the
    project of a file dropped onto the window), `project_copy` (copies of a project by scope:

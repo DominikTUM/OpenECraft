@@ -5,6 +5,7 @@
 use openecraft_core::store::split_folder::Tracked;
 use openecraft_core::store::journal::{self, Journal};
 use openecraft_core::store::parts_index::{Narrowing, PartsIndex};
+use openecraft_core::store::history::Writer;
 use openecraft_core::store::{fold, layout, ProjectFolderStore, ProjectStore};
 use openecraft_api::{Check, Plugins, Report, Told};
 use openecraft_core::analysis::{self, Analysis, QueryDb, Issue, Progress, Step};
@@ -232,6 +233,9 @@ pub struct Session {
     save_error: Option<String>,
     /// Files of the folder another program changed that a write would have replaced.
     store_foreign: usize,
+    /// The revision lines of the library items this session's writes of the project folder
+    /// make (`store::history`): one writer per open project.
+    pub writer: Writer,
     /// The project is new to the session (at its start or replaced) and has no analysis
     /// yet: the next one is built in the background (`opening`).
     replaced: bool,
@@ -486,6 +490,7 @@ impl Session {
             stored_checked: false,
             save_error: None,
             store_foreign: 0,
+            writer: Writer::editor(),
             replaced: true,
             opening: None,
             waiting: None,
@@ -544,6 +549,8 @@ impl Session {
         self.prj = Prj::new(prj, self.prj.writes + 1);
         self.copies.check(file_name.as_deref().map(std::path::Path::new));
         self.file_name = file_name;
+        // Another project: a writer of its own (the lines of the one before are written as it goes).
+        self.writer.replace(Writer::editor());
         self.attach_store();
         self.page = first_schematic(&self.prj);
         // A new revision, so that the analysis and the index are built again.
@@ -579,6 +586,7 @@ impl Session {
     /// plugins are told of what changes from here.
     pub fn restart_history(&mut self, command: &str) {
         self.history.replace(&self.prj, command);
+        self.writer.log_restarted();
         self.told = Told::at(&self.history);
     }
 
@@ -925,13 +933,17 @@ impl Session {
         let (checked, committed) = (self.stored_checked, self.history.committed());
         let touched = self.folded_rev.map(|rev| self.history.changes_since(rev));
         // The folder as read may name other rows than the project has (an older format, rows that loading joined): the first write puts them right.
+        // The revision line names the last step of the fold that changed library items.
+        self.writer.follow(self.history.log(), openecraft_core::engine::Origin::Editor);
+        self.writer.client = self.prj.client;
+        let writer = &mut self.writer;
         let write = |mut store: ProjectFolderStore| {
             let stale = !checked && store.pages_stale(base)?;
             let changes = match &touched {
                 Some(set) if !stale => store.touched(base, committed, set)?,
                 _ => store.changes(Some(base), committed, stale)?,
             };
-            store.commit_folded(&changes, seq, &fold::Retry::default())
+            store.commit_folded(&changes, seq, &fold::Retry::default(), Some(writer))
         };
         match folder.map_err(fold::Stopped::from).and_then(write) {
             Ok(saved) => {
@@ -1181,10 +1193,12 @@ impl Session {
         self.store_writes
     }
 
-    /// The warnings to show once: devices kept out of structure boxes, edits taken back ([`Session::refused`]).
+    /// The warnings to show once: devices kept out of structure boxes, edits taken back ([`Session::refused`]), what the
+    /// writer of the revision lines has to tell (a lock taken over, lines given up).
     pub fn take_notes(&mut self) -> Vec<String> {
         let mut notes = std::mem::take(&mut self.structure_kept);
         notes.append(&mut self.refused);
+        notes.extend(self.writer.take_notes().iter().map(|n| n.message()));
         notes
     }
 

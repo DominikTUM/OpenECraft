@@ -14,6 +14,7 @@
 
 use super::cache::{self, Context};
 use super::fold;
+use super::history::{Touched, Writer};
 use super::integrity::{self, Folded, BACKUP};
 use super::split_folder::{self, Saved};
 use super::parts_index::{self, PartsIndex};
@@ -999,6 +1000,34 @@ impl ProjectFolder {
     /// was read stays as it is (counted in `foreign`): the project lacks its changes
     /// until it is read again.
     pub fn save(&self, prj: &Project) -> Result<Saved, String> {
+        self.save_with(prj, None)
+    }
+
+    /// [`ProjectFolder::save`] that gives the library items it added, changed, renamed or
+    /// removed to `writer` as a revision line (`store::history`); none writes no line.
+    /// A save that fails after writing item files still gives their line, kept pending.
+    pub fn save_with(&self, prj: &Project, writer: Option<&mut Writer>) -> Result<Saved, String> {
+        let mut touched = Touched::new(writer.is_some());
+        let result = self.save_touching(prj, &mut touched);
+        if let Some(writer) = writer {
+            writer.client = prj.client;
+            self.give(writer, &touched, result.is_ok());
+        }
+        result
+    }
+
+    /// Gives the library items a save or commit touched to `writer`: written at once after a
+    /// save that `succeeded`, else kept pending for the next one.
+    fn give(&self, writer: &mut Writer, touched: &Touched, succeeded: bool) {
+        let entries = touched.entries();
+        if succeeded {
+            writer.record(&self.fs, self.dir(), &self.manifest.id, entries);
+        } else if !entries.is_empty() {
+            writer.hold(&self.fs, self.dir(), &self.manifest.id, entries);
+        }
+    }
+
+    fn save_touching(&self, prj: &Project, touched: &mut Touched) -> Result<Saved, String> {
         // A step a crash or a refused rename stopped is finished first: later it would take its
         // files over those of this save.
         let theirs = fold::recover(&*self.fs, self.dir(), &fold::Retry::default())?.map_or(0, |kept| kept.len());
@@ -1038,8 +1067,8 @@ impl ProjectFolder {
                 continue;
             }
             match index_as_written(name, content, marked, saved.foreign == 0)? {
-                Some(index) => write_file(fs, dir, name, &index, &mut seen, &mut saved)?,
-                None => write_file(fs, dir, name, content, &mut seen, &mut saved)?,
+                Some(index) => write_file(fs, dir, name, &index, &mut seen, &mut saved, touched)?,
+                None => write_file(fs, dir, name, content, &mut seen, &mut saved, touched)?,
             }
         }
         // Pages and records the project dropped, and embedded files it replaced: only
@@ -1056,13 +1085,23 @@ impl ProjectFolder {
                     continue;
                 }
                 if (top == DOCUMENTS || rel.ends_with(".json")) && !files.contains_key(&named) {
+                    let mut old = None;
                     let known = same.contains(&rel)
                         || match seen.stamps.get(&rel) {
                             Some(s) if top == DOCUMENTS => s.hash.is_empty(),
-                            Some(_) => fs.read(&path).is_ok_and(|old| seen.holds(&rel, &old)),
+                            Some(_) => {
+                                old = fs.read(&path).ok();
+                                old.as_ref().is_some_and(|old| seen.holds(&rel, old))
+                            }
                             None => false,
                         };
+                    if known && old.is_none() && touched.wants(&rel) {
+                        old = fs.read(&path).ok();
+                    }
                     if known && fs.remove_file(&path).is_ok() {
+                        if top == LIBRARY {
+                            touched.file(&rel, old.as_deref(), None);
+                        }
                         seen.remove(&rel);
                         saved.changed += 1;
                     } else if known {
@@ -1117,14 +1156,35 @@ impl ProjectFolder {
     /// they are now). The files and the record of their hashes take their places as one
     /// step ([`fold`]).
     pub fn commit(&self, changes: &Changeset) -> Result<Saved, String> {
-        self.commit_folded(changes, None, &fold::Retry::default()).map_err(|stopped| stopped.error)
+        self.commit_with(changes, None)
     }
 
-    /// [`ProjectFolder::commit`] of a fold of the operation journal: with `seq`, the last
+    /// [`ProjectFolder::commit`] that gives the library items it added, changed, renamed or
+    /// removed to `writer` as a revision line (`store::history`), under the client number the
+    /// writer has; none writes no line.
+    pub fn commit_with(&self, changes: &Changeset, writer: Option<&mut Writer>) -> Result<Saved, String> {
+        self.commit_folded(changes, None, &fold::Retry::default(), writer).map_err(|stopped| stopped.error)
+    }
+
+    /// [`ProjectFolder::commit_with`] of a fold of the operation journal: with `seq`, the last
     /// folded sequence number goes into `journal/seq.json` in the same step, after the files.
     /// After an error with [`fold::Stopped::journaled`] the next commit or save finishes the
-    /// step first: its changes count from the project of this one.
-    pub fn commit_folded(&self, changes: &Changeset, seq: Option<u64>, retry: &fold::Retry) -> Result<Saved, fold::Stopped> {
+    /// step first: its changes count from the project of this one. The revision line follows
+    /// the step: one that did not begin gives none, one to be finished keeps its line pending.
+    pub fn commit_folded(&self, changes: &Changeset, seq: Option<u64>, retry: &fold::Retry, writer: Option<&mut Writer>) -> Result<Saved, fold::Stopped> {
+        let mut touched = Touched::new(writer.is_some());
+        let result = self.commit_touching(changes, seq, retry, &mut touched);
+        if let Some(writer) = writer {
+            match &result {
+                Ok(_) => self.give(writer, &touched, true),
+                Err(stopped) if stopped.journaled => self.give(writer, &touched, false),
+                Err(_) => {}
+            }
+        }
+        result
+    }
+
+    fn commit_touching(&self, changes: &Changeset, seq: Option<u64>, retry: &fold::Retry, touched: &mut Touched) -> Result<Saved, fold::Stopped> {
         let (dir, fs) = (self.dir(), &*self.fs);
         // A step a crash stopped is finished first; files another program changed since stay.
         let theirs = fold::recover(fs, dir, retry)?.map_or(0, |kept| kept.len());
@@ -1157,7 +1217,7 @@ impl ProjectFolder {
         if self.manifest.layout < FOLDER_LAYOUT {
             attribute_own_files(fs, dir, self.manifest.layout)?;
         }
-        let mut staged = Staged::default();
+        let mut staged = Staged { writes: Vec::new(), written: Vec::new(), touched };
         for (name, content) in write_order(all.iter().flat_map(|set| set.iter())) {
             if beside_their_page(fs, dir, name, &seen, |page| changes.pages.get(page)) {
                 saved.foreign += 1;
@@ -1176,8 +1236,11 @@ impl ProjectFolder {
         for name in &removed {
             let rel = disk_name(name);
             let path = dir.join(&rel);
-            let known = same.contains(&rel) || fs.read(&path).is_ok_and(|old| seen.holds(&rel, &old));
+            // The old content is read for the writer only (a library file).
+            let old = if staged.touched.wants(&rel) { fs.read(&path).ok() } else { None };
+            let known = same.contains(&rel) || old.as_ref().map_or_else(|| fs.read(&path).is_ok_and(|old| seen.holds(&rel, &old)), |old| seen.holds(&rel, old));
             if known {
+                staged.touched.file(&rel, old.as_deref(), None);
                 gone.push(rel);
             } else if fs.is_file(&path) {
                 saved.foreign += 1;
@@ -1617,7 +1680,7 @@ fn gone_link(fs: &dyn FileSystem, path: &Path) -> bool {
 /// Writes one file of the split format into the folder unless it holds the content
 /// already; a file another program changed since it was read is kept and counted, also a
 /// link whose target is gone.
-fn write_file(fs: &dyn FileSystem, dir: &Path, name: &str, content: &[u8], seen: &mut Seen, saved: &mut Saved) -> Result<(), String> {
+fn write_file(fs: &dyn FileSystem, dir: &Path, name: &str, content: &[u8], seen: &mut Seen, saved: &mut Saved, touched: &mut Touched) -> Result<(), String> {
     let rel = disk_name(name);
     let path = dir.join(&rel);
     if name.starts_with(EMBEDDED) {
@@ -1648,9 +1711,10 @@ fn write_file(fs: &dyn FileSystem, dir: &Path, name: &str, content: &[u8], seen:
             saved.foreign += 1;
             return Ok(());
         }
-        _ => {
+        old => {
             write_atomic(fs, &path, content)?;
             saved.changed += 1;
+            touched.file(&rel, old.ok().as_deref(), Some(content));
             match fs.stat(&path) {
                 Ok(stat) => Stamp::written(&stat, hash),
                 Err(_) => Stamp { hash, ..Stamp::default() },
@@ -1663,10 +1727,11 @@ fn write_file(fs: &dyn FileSystem, dir: &Path, name: &str, content: &[u8], seen:
 
 /// The files of one commit to write ([`fold::apply`]), by their path in the folder, and those
 /// of them with a hash, with their content, whose stamps are taken once they are in place.
-#[derive(Default)]
-struct Staged {
+struct Staged<'a> {
     writes: Vec<(String, Vec<u8>)>,
     written: Vec<(String, String, Vec<u8>)>,
+    /// The library files among them and among those that go, for the revision line of the commit.
+    touched: &'a mut Touched,
 }
 
 /// [`write_file`] for a commit: a file to write is staged instead of written.
@@ -1698,7 +1763,8 @@ fn stage_file(fs: &dyn FileSystem, dir: &Path, name: &str, content: &[u8], seen:
             seen.insert(rel, stamp, content, None);
         }
         Ok(old) if !seen.holds(&rel, &old) => saved.foreign += 1,
-        _ => {
+        old => {
+            staged.touched.file(&rel, old.ok().as_deref(), Some(content));
             staged.writes.push((rel.clone(), content.to_vec()));
             saved.changed += 1;
             // Known by its hash for the record now, by its stamp once it is in place.
@@ -1937,12 +2003,31 @@ impl ProjectFolderStore {
 
     /// Saves `prj` as the project of `manifest`: a new folder is created, an existing one
     /// is saved over. Files another program changed are kept and counted in [`Saved::foreign`].
-    pub fn save_to(manifest: &Path, prj: &Project) -> Result<Saved, String> {
+    /// An existing folder gives its library revisions to `writer` (`store::history`); a new
+    /// folder starts without history.
+    pub fn save_to(manifest: &Path, prj: &Project, writer: Option<&mut Writer>) -> Result<Saved, String> {
         if fsys::Native.is_file(manifest) {
-            ProjectFolderStore::open(manifest)?.save_counted(prj)
+            ProjectFolderStore::open(manifest)?.save_with(prj, writer)
         } else {
             ProjectFolderStore::create(manifest, prj).map(|_| Saved::default())
         }
+    }
+
+    /// [`ProjectStore::commit_counted`] that gives the library revisions to `writer`
+    /// ([`ProjectFolder::commit_with`]).
+    pub fn commit_with(&mut self, changes: &Changeset, writer: Option<&mut Writer>) -> Result<Saved, String> {
+        self.commit_folded(changes, None, &fold::Retry::default(), writer).map_err(|stopped| stopped.error)
+    }
+
+    /// [`ProjectStore::save_counted`] that gives the library revisions to `writer`
+    /// ([`ProjectFolder::save_with`]).
+    pub fn save_with(&mut self, prj: &Project, writer: Option<&mut Writer>) -> Result<Saved, String> {
+        self.last = Saved::default();
+        let result = self.folder.save_with(prj, writer).and_then(|saved| {
+            self.last = saved;
+            self.finished()
+        });
+        super::counted(result, self.saved())
     }
 
     /// The project as [`ProjectStore::load`] reads it, without remembering its files for the
@@ -1964,10 +2049,10 @@ impl ProjectFolderStore {
 
     /// [`ProjectStore::commit_counted`] of a fold of the operation journal: the files and
     /// `journal/seq.json` with the last folded number `seq` as one step
-    /// ([`ProjectFolder::commit_folded`]).
-    pub fn commit_folded(&mut self, changes: &Changeset, seq: Option<u64>, retry: &fold::Retry) -> Result<Saved, fold::Stopped> {
+    /// ([`ProjectFolder::commit_folded`]); the library revisions go to `writer`.
+    pub fn commit_folded(&mut self, changes: &Changeset, seq: Option<u64>, retry: &fold::Retry, writer: Option<&mut Writer>) -> Result<Saved, fold::Stopped> {
         self.last = Saved::default();
-        self.last = self.folder.commit_folded(changes, seq, retry)?;
+        self.last = self.folder.commit_folded(changes, seq, retry, writer)?;
         self.folder.manifest.layout = self.folder.manifest.layout.max(FOLDER_LAYOUT);
         let result = self.finished();
         super::counted(result, self.last).map_err(fold::Stopped::from)
