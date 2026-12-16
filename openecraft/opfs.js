@@ -8,9 +8,13 @@
 // keeps a prefix of its log. A folder is read back as a snapshot (a batch that creates its
 // folders and writes its files) as of the last change the page handed out before it. A Web
 // Lock named after a project folder keeps a second tab from writing it.
-// Batches of version 1 and 2 (2 adds the append of the bytes added to a file).
+// Batches of version 1 and 2 (2 adds the append of the bytes added to a file); snapshots
+// of version 3 (the change time of each file) for a page that asks for them (`timed`),
+// else of version 1. The time of a file is the later of File.lastModified and the time
+// this worker recorded before it last wrote or moved the file (TIMES): whether a browser
+// moves lastModified with every write of an access handle is not relied on.
 // Messages: {batch: ArrayBuffer} → {mirror, done} | {mirror, failed, message};
-// {mirror, load: path, handed} → {mirror, load, as_of, snapshot: ArrayBuffer} | {mirror, load, error};
+// {mirror, load: path, handed, timed} → {mirror, load, as_of, snapshot: ArrayBuffer} | {mirror, load, error};
 // {lock: path} → {lock, held}; {unlock: path} → {lock, held}; {end: true}. {error}: the worker
 // stopped, it makes no batch and reads no folder any more. Mirrors and numbers are BigInts.
 "use strict";
@@ -19,6 +23,8 @@ const MAGIC = [0x4f, 0x45, 0x43, 0x4d]; // "OECM"
 // Version 2 adds the append (tag 7); a batch without one comes as version 1.
 const VERSION = 2;
 const PLAIN = 1;
+// The version of a snapshot with the change times of its files (tag 8); never a batch.
+const TIMED = 3;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
 // Changes not made: the mirrors whose batch failed.
@@ -29,6 +35,19 @@ const done = new Map();
 const open = new Map();
 // The locks held: path → its release.
 const locks = new Map();
+// The record of the times of the workers' writes at the root of the private file system, a
+// line [path, time] for each file written and each entry moved, appended before the batch
+// changes them: a file (or what is below a folder) is changed at that time or later. No
+// load holds it. A load folds it to a line per path once it grew.
+const TIMES = ".openecraft-times";
+const FOLD = 1000;
+// The record folded, before it is moved over TIMES; a fold cut short leaves it, unread.
+const FOLDING = ".openecraft-times.folding";
+// The latest time recorded or read here; a new one is after it, also when the clock goes back.
+let latest = null;
+// The size of the record as this worker read or left it last: of another size, another worker
+// recorded or folded since.
+let known = null;
 // Why the worker stopped: a batch was lost without a mirror to fail, so that no later one may
 // be made (the disk would miss a change before it).
 let stopped = null;
@@ -94,26 +113,33 @@ function decode(buffer) {
     return head;
 }
 
-// A snapshot as encode_snapshot (mirror.rs) makes it: a batch numbered from 1 that
-// creates each folder (tag 5) and writes each file (tag 1).
-function encodeSnapshot(mirror, entries) {
+// A snapshot as encode_timed_snapshot (mirror.rs) makes it (version 3): a batch numbered
+// from 1 that creates each folder (tag 5) and writes each file with its change time in
+// whole milliseconds (tag 8: path, time, content), or without one (tag 1) when the file
+// gave none. Without `timed` it is of version 1, without times, as a page of a build before
+// them reads it.
+function encodeSnapshot(mirror, entries, timed) {
     const encoder = new TextEncoder();
-    const parts = entries.map(([path, content]) => [encoder.encode(path), content]);
-    const size = 25 + parts.reduce((n, [path, content]) => n + 5 + path.length + (content ? 8 + content.length : 0), 0);
+    const parts = entries.map(([path, content, modified]) => [encoder.encode(path), content, timed && content && Number.isFinite(modified) && modified >= 0 ? BigInt(Math.floor(modified)) : null]);
+    const size = 25 + parts.reduce((n, [path, content, time]) => n + 5 + path.length + (content ? 8 + content.length : 0) + (time !== null ? 8 : 0), 0);
     const buffer = new ArrayBuffer(size);
     const bytes = new Uint8Array(buffer);
     const view = new DataView(buffer);
     bytes.set(MAGIC, 0);
-    bytes[4] = PLAIN;
+    bytes[4] = timed ? TIMED : PLAIN;
     view.setBigUint64(5, mirror, true);
     view.setBigUint64(13, 1n, true);
     view.setUint32(21, parts.length, true);
     let at = 25;
-    for (const [path, content] of parts) {
-        bytes[at] = content ? 1 : 5;
+    for (const [path, content, time] of parts) {
+        bytes[at] = !content ? 5 : time !== null ? 8 : 1;
         view.setUint32(at + 1, path.length, true);
         bytes.set(path, at + 5);
         at += 5 + path.length;
+        if (time !== null) {
+            view.setBigUint64(at, time, true);
+            at += 8;
+        }
         if (content) {
             view.setBigUint64(at, BigInt(content.length), true);
             bytes.set(content, at + 8);
@@ -149,6 +175,124 @@ async function entry(dir, name) {
         if (error.name !== "TypeMismatchError") throw error;
         return await dir.getDirectoryHandle(name);
     }
+}
+
+// The times recorded (path → the latest time of its lines) and the number of lines read.
+async function readTimes() {
+    let file;
+    try {
+        file = await (await (await navigator.storage.getDirectory()).getFileHandle(TIMES)).getFile();
+    } catch (error) {
+        if (error.name === "NotFoundError") return { times: new Map(), lines: 0 };
+        throw error;
+    }
+    return parseTimes(new Uint8Array(await file.arrayBuffer()));
+}
+
+// The times of the record `bytes`, all of it.
+function parseTimes(bytes) {
+    const times = new Map();
+    let lines = 0;
+    known = bytes.length;
+    for (const line of new TextDecoder().decode(bytes).split("\n")) {
+        let record;
+        try {
+            record = JSON.parse(line);
+        } catch (_) {
+            // The end of the record, or a line cut short when the page was killed.
+            continue;
+        }
+        const [path, time] = Array.isArray(record) ? record : [];
+        if (typeof path !== "string" || !Number.isFinite(time)) continue;
+        lines++;
+        if (!(times.get(path) >= time)) times.set(path, time);
+        if (latest === null || time > latest) latest = time;
+    }
+    return { times, lines };
+}
+
+// Records the paths as changed now, before a batch changes them: after every time recorded
+// or read here before, also by the worker of another tab meanwhile.
+async function record(paths) {
+    const handle = await (await (await navigator.storage.getDirectory()).getFileHandle(TIMES, { create: true })).createSyncAccessHandle();
+    try {
+        const size = handle.getSize();
+        if (size !== known) {
+            const bytes = new Uint8Array(size);
+            for (let at = 0; at < size;) {
+                const n = handle.read(bytes.subarray(at), { at });
+                if (n <= 0) throw new Error("the record of the times cannot be read");
+                at += n;
+            }
+            parseTimes(bytes);
+        }
+        const time = Math.max(Date.now(), latest === null ? 0 : latest + 1);
+        latest = time;
+        // A line cut short before is ended, so that it does not swallow the first one here.
+        const last = new Uint8Array(1);
+        const lead = size > 0 && handle.read(last, { at: size - 1 }) === 1 && last[0] !== 10 ? "\n" : "";
+        try {
+            const lines = new TextEncoder().encode(lead + paths.map(path => JSON.stringify([path, time]) + "\n").join(""));
+            writeAll(handle, lines, size);
+            handle.flush();
+            known = size + lines.length;
+        } catch (error) {
+            known = null;
+            try {
+                handle.truncate(size);
+            } catch (_) {
+                // The failure of the record is the one reported.
+            }
+            throw error;
+        }
+    } finally {
+        handle.close();
+    }
+}
+
+// The time of the file at path: the later of its lastModified and the times recorded for it
+// and for the folders it is in (moved); none when neither is known.
+function timeOf(times, path, modified) {
+    let time = Number.isFinite(modified) ? modified : null;
+    for (let at = path; ; at = at.slice(0, at.lastIndexOf("/")) || "/") {
+        const recorded = times.get(at);
+        if (recorded !== undefined && (time === null || recorded > time)) time = recorded;
+        if (at === "/") return time;
+    }
+}
+
+async function exists(path) {
+    if (path === "/") return true;
+    try {
+        const [dir, name] = await parent(path);
+        await entry(dir, name);
+        return true;
+    } catch (error) {
+        return error.name !== "NotFoundError";
+    }
+}
+
+// Writes the record again with a line per path that exists, once it holds many more lines:
+// into FOLDING, flushed, then moved over the record in one step. Never in place, where a
+// write cut short could leave the folded line of a path over its old ones, neither readable.
+async function foldTimes(times, lines) {
+    if (lines <= 2 * times.size + FOLD) return;
+    const kept = [];
+    for (const [path, time] of times) if (await exists(path)) kept.push(JSON.stringify([path, time]) + "\n");
+    const bytes = new TextEncoder().encode(kept.join(""));
+    const root = await navigator.storage.getDirectory();
+    const file = await root.getFileHandle(FOLDING, { create: true });
+    if (typeof file.move !== "function") return;
+    const handle = await file.createSyncAccessHandle();
+    try {
+        writeAll(handle, bytes, 0);
+        handle.truncate(bytes.length);
+        handle.flush();
+    } finally {
+        handle.close();
+    }
+    await file.move(root, TIMES);
+    known = bytes.length;
 }
 
 // Flushes and closes the files written. A file open for writing is locked, so it is
@@ -254,6 +398,12 @@ async function run(buffer) {
     const last = batch.first - 1n + BigInt(batch.changes.length);
     let number = batch.first;
     try {
+        const dated = new Set();
+        for (const change of batch.changes) {
+            const path = change.write ?? change.append ?? change.to;
+            if (path !== undefined) dated.add(path);
+        }
+        if (dated.size) await record([...dated]);
         for (const change of batch.changes) {
             await make(change);
             number++;
@@ -280,30 +430,43 @@ async function run(buffer) {
 // messages are handled in the order they were sent, so every batch sent before is made,
 // unless one of this mirror failed. The page sends `handed` since a load gives its mirror
 // a new id, under which the worker has made nothing yet.
-async function load(mirror, path, handed) {
+async function load(mirror, path, handed, timed) {
     const as_of = failed.has(mirror) ? done.get(mirror) || 0n : typeof handed === "bigint" ? handed : 0n;
     try {
         // A snapshot without the batch lost would pass for one with it.
         if (stopped !== null) throw new Error(stopped);
         closeFiles();
+        const { times, lines } = timed ? await readTimes() : { times: new Map(), lines: 0 };
         const entries = [[path, null]];
         const walk = async (dir, at) => {
             const found = [];
             for await (const [name, handle] of dir.entries()) found.push([name, handle]);
             found.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
             for (const [name, handle] of found) {
+                if (at === "/" && (name === TIMES || name === FOLDING)) continue;
                 const below = at === "/" ? "/" + name : at + "/" + name;
                 if (handle.kind === "directory") {
                     entries.push([below, null]);
                     await walk(handle, below);
                 } else {
-                    entries.push([below, new Uint8Array(await (await handle.getFile()).arrayBuffer())]);
+                    const file = await handle.getFile();
+                    const time = timeOf(times, below, file.lastModified);
+                    // The page dates its writes after the times it loaded; the times recorded
+                    // here go after them too.
+                    if (time !== null && (latest === null || time > latest)) latest = time;
+                    entries.push([below, new Uint8Array(await file.arrayBuffer()), time]);
                 }
             }
         };
         await walk(await folder(names(path), true), path);
-        const snapshot = encodeSnapshot(mirror, entries);
+        const snapshot = encodeSnapshot(mirror, entries, timed);
         postMessage({ mirror, load: path, as_of, snapshot }, [snapshot]);
+        // After the answer: the start of the editor does not wait for it.
+        try {
+            await foldTimes(times, lines);
+        } catch (_) {
+            // The record stays as it was; the load does not depend on it.
+        }
     } catch (error) {
         postMessage({ mirror, load: path, error: describe(error) });
     }
@@ -357,7 +520,7 @@ function exclusive(work) {
 
 async function handle(message) {
     if (message.batch) await exclusive(() => run(message.batch));
-    else if (message.load !== undefined) await exclusive(() => load(message.mirror, message.load, message.handed));
+    else if (message.load !== undefined) await exclusive(() => load(message.mirror, message.load, message.handed, message.timed === true));
     else if (message.lock !== undefined) await lock(message.lock);
     else if (message.unlock !== undefined) unlock(message.unlock);
     // The page is done with the worker: it ends after the messages before, with its locks.

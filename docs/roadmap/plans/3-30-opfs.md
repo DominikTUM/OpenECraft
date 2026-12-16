@@ -285,15 +285,107 @@ autosaved project in a project folder on OPFS and moves the project autosaved in
   project the folder holds, `store::fold`), so a page closed in the middle leaves the project of before or the one
   saved, never pages of both. A folder without its index (a page closed during the first save) holds no project: the
   copy of IndexedDB is restored and the next save empties the folder first. The folder takes no daily backup
-  (`ProjectFolderStore::without_backup`): nobody can open it there, and it would keep a replaced project in the
+  (`ProjectFolderStore::without_copies`): nobody can open it there, and it would keep a replaced project in the
   browser. A folder that fails with a save under way gives that state to IndexedDB at once, and the editor tells it
   (`Autosave::take_trouble`), as it tells a folder with the last project that cannot be read.
 
+## As built (slice 3, the times of the snapshot)
+
+- **The snapshot with times** (wire version 3): the worker reads `File.lastModified` of each file of a load
+  and sends it with the file (tag 8: path, the time in whole milliseconds as `u64`, content); a file the
+  browser gives no time goes as before (tag 1), a folder too (tag 5). `mirror::encode_timed_snapshot`
+  writes it, `decode_snapshot` reads version 3 and version 1 (the snapshot of an earlier worker, whose files
+  then have no time) and gives the times beside the entries (`mirror::Times`). Version 3 is never a batch:
+  `Batch::decode` and the worker still refuse it, so the versions of batches and snapshots stay apart.
+- **The times on the mirror**: `MemoryFs::set_modified` dates a file (none: a file whose time is not known;
+  not a write, the clock stays). `MirrorFs::load_with_times` gives each file of a snapshot its time
+  (`load` is the same without times); `stat` and `list` report the times (the mirror no longer drops them).
+  A write, `create_new` and an append of the mirror date the file by the page's clock (`with_clock`,
+  natively the system's), never before the change before or just after the latest time loaded: a stamp of a
+  file loaded never holds for content written later, also when the page's clock is behind the disk's or set
+  back; a rename keeps the time, as on a disk.
+- **The stamps and the open cache on the mirror**: `stamps::now` reads a time again (its clock file is dated
+  by the mirror), so the stamps of a folder hold without hashing, a stamp saved by an earlier load holds on
+  the next load for a file no one changed (the time of the disk is the same) and not for one another tab
+  changed with the same size (a new time), and the open cache of 3.27 is written and used on a mirror. After
+  a load of the page the times are the disk's, not those of the page's writes, so the first open hashes every
+  file once and takes the new stamps into the cache; the opens after it hash nothing. `stamps.rs` is
+  unchanged.
+- **Tests**: natively, `MemoryFs::set_modified`; the times of a load, of writes (after the times loaded, the
+  clock set back), of an append and a rename; the snapshot of version 3 and its bytes as `opfs.js` writes
+  them, version 1 still read, version 3 refused as a batch; an answer of a load that dates the files; a
+  stamp on the mirror that holds on the next load until another tab changes the file
+  (`store::tests::a_stamp_taken_on_the_mirror_holds_until_the_file_changes`); a folder on a mirror opened
+  twice, the second open from the cache with every stamp held, again after a load of the page from the
+  disk's snapshot, and a page changed on the mirror read again
+  (`store::cache::tests::a_folder_on_the_mirror_of_the_browser_opens_from_the_cache`); the conformance of
+  the stores and the autosave's worker without a browser (`autosave/folder/disk.rs`) load timed snapshots.
+  In Node.js (`opfs-test.js`): the snapshot is of version 3, each file with its `lastModified`, a file
+  without a time as in version 1, a file written again dated later.
+- **The worker's own times** (after the review): whether a browser moves `File.lastModified` with every
+  write and truncate of a `FileSystemSyncAccessHandle` is not relied on (the worker keeps a file open for the
+  rest of a batch, and an engine may date it only at the flush or the close, or not at all). Before a batch
+  changes anything the worker appends a line `[path, time]` for each file it writes or appends to and for the
+  target of each move (a folder moved dates what is below it) to `/.openecraft-times` at the root of the
+  private file system, and flushes it. A load reports the later of `lastModified` and the times recorded for
+  the file and its folders; no load holds the record, and a load folds it to a line per path that exists once
+  it holds more than twice as many lines as paths plus 1,000. The worker's times never go back: each is after
+  every time it recorded or read before (also those of a load, so after the times the page dates its writes
+  after), when the clock goes back too. A line cut short when the page was killed is ended before the next
+  one. A file written by a worker before this (no line) keeps its `lastModified` alone.
+- **Page and worker of different builds**: `opfs.js` is copied unhashed beside the content-hashed wasm, so a
+  page and its worker can come from different builds. The page asks for times (`timed: true` in the load
+  message); a worker sends version 3 only then, and version 1 otherwise, which every page reads. A page of an
+  earlier build with this worker so keeps its folder instead of failing the load and falling back to
+  IndexedDB.
+- **A disk ahead of the page's clock**: a load raises the earliest time of the mirror's writes to just after
+  the newest time loaded, and a write sets it to its own time, not after it. When the files' times are ahead
+  of `Date.now()` (the clock corrected back after the worker wrote), every write and every clock file of
+  `stamps::now` gets that same time until the page's clock catches up: each stamp then has its time equal to
+  the file's and stays racy, the folder is hashed on every open and the open cache gives nothing for that
+  while. Safe, never stale; deliberately not a clock of the page that runs ahead, whose stamps could then be
+  later than the times the worker records for the same writes.
+- **Tests (review)**: in Node.js, a load without `timed` gets version 1; with the disk's `lastModified`
+  unmoved by writes, a file written again with the same length, a file moved over another and a file in a
+  folder moved are each dated later; another worker reads the times recorded; the clock set back dates a
+  write after the times read; a line cut short does not cost the next (seen failing without the guard); the
+  record is in no load, also not of the root; a load folds a record of 1,100 lines.
+- **The fold** (second review): the folded record is written to `/.openecraft-times.folding`, flushed and
+  moved over the record, never written in place, where a write cut short could leave the folded line of a
+  path over its old ones and neither readable (Node.js: a fold cut short inside that line keeps the path's
+  time, seen failing with the fold in place). The folding file left by a fold cut short is in no load.
+- **Writers that record nothing** (second review): the record dates only the writes of workers that keep
+  it. A write of a worker before it (a tab of an earlier build left open across a deploy, a site rolled
+  back) leaves the older line of the file, and where a browser does not move `lastModified` on a write of
+  the same length, the file keeps the time of a stamp taken before the write: that stamp holds and the open
+  cache serves the content before it. A page of a build with a build ID (the only one with an open cache)
+  asks for `opfs.js?build=<ID>`, so no cache in between hands it the worker of another build
+  (`openecraft_ui::io::opfs_script`). The case left needs both an unrecording writer and an engine that does
+  not move `lastModified`: before the web editor's cache context is turned on, check in a browser that
+  `lastModified` moves on a write, a truncate and a `move` of OPFS (all of Chromium, Firefox and Safari keep
+  OPFS files in files of the disk). Neither the time of a line no older than `lastModified` (that is the
+  stale case itself) nor the length (a write of the same length) tells such a write apart; only a hash of
+  the content in the record would, at the cost of hashing every file at every load.
+- **Close clocks** (second review): the safety of the stamps with the worker's times as close to the
+  page's as in a browser (`store::cache::tests::a_stamp_on_the_mirror_fails_for_a_file_the_worker_wrote_after_it`):
+  the worker dates a batch in the millisecond of the page's writes, every stamp holds after a load, and a
+  page written again with the same length after the stamps, the clock set back to their time meanwhile, is
+  dated after them (seen failing with a worker that dates by the clock alone).
+- **Not run in a browser**: `File.lastModified` of OPFS after a write, a truncate and a `move` (no longer
+  relied on for the worker's own writes, see above; still for writers that record nothing), the flush of
+  the record before the batch's changes, and the whole open from the cache in the web editor.
+- **The web editor's autosave folder** has no open cache (`ProjectFolderStore::without_copies`; review before
+  the merge). A released page has a cache context (a build ID and the kept record of the computer,
+  `Context::installed_as`), so the times alone would have turned the cache on before the check of
+  `lastModified` in a browser; and a save of the folder is one step that writes no cache, so the cache would
+  keep a project replaced by another until the next start. The editor's own folders on OPFS take the cache
+  once that check is done.
+- **Review before the merge**: a worker reads the record again before it records when the record has another
+  size than it left (the worker of another tab recorded or folded meanwhile), so that its times are after that
+  worker's also with the clock set back; a load is answered before the record is folded.
+
 ### Left for the next part of slice 3
 
-- **Times of the snapshot**: the worker sends `File.lastModified` with each file, a `MemoryFs` method sets
-  it, the mirror reports it (`stat`, `list`), so that the stamps of a folder hold without hashing and the
-  open cache (3.27) is used; `stamps::now` then reads a time again.
 - **The editor's own project folders on OPFS**: a `.oecproj` folder opened, saved per operation and its
   journal written on the mirror (the session with a file system of its own instead of `fsys::native()`,
   File › Open of a folder into OPFS), the durability barrier awaited where the journal needs it.
