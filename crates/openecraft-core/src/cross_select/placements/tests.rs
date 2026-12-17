@@ -1,6 +1,6 @@
 use super::*;
 use crate::model::page_types::PageType;
-use crate::model::Page;
+use crate::model::{Page, PageKind};
 use crate::panel::{Enclosure, PanelItem};
 use crate::sample::demo_project;
 
