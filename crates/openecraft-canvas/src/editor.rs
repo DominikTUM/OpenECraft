@@ -1385,8 +1385,12 @@ impl Editor {
         if self.page_links_of != Some(page_id) {
             return None;
         }
-        let tol = (2. / self.zoom).max(0.3);
-        self.page_links.iter().find(|(r, _)| r.expand(tol).contains(q)).map(|l| l.1)
+        [0.0, self.link_tolerance()].into_iter().find_map(|tol| self.page_links.iter().find(|(r, _)| r.expand(tol).contains(q))).map(|l| l.1)
+    }
+
+    /// How far beside a cross reference a click still follows it (mm).
+    fn link_tolerance(&self) -> f32 {
+        (2. / self.zoom).max(0.3)
     }
 
     /// The cross reference at `q`: the page it leads to and the function it names
@@ -1395,17 +1399,13 @@ impl Editor {
     pub fn link_at(&self, prj: &Project, idx: &Index, page_i: usize, q: P) -> Option<(usize, u64)> {
         let page = &prj.pages[page_i];
         let target = self.linked_page(page.id, q)?;
-        let tol = (2. / self.zoom).max(0.3);
-        let counterpart = page.symbols.iter().find_map(|s| {
-            let def = prj.symbol(&s.sym)?;
-            let links = render::symbol_targets(prj, idx, page_i, &def, s);
-            let &(_, to, id) = links.iter().find(|(r, ..)| r.expand(tol).contains(q))?;
-            // The text beside an interruption point joins all counterparts; a field has a line for each.
-            if id == 0 && def.func == Func::Interruption {
-                let others = idx.interruption_targets(prj, &s.interruption_key(), s.id);
-                return others.iter().find(|l| l.page == to).or(others.first()).map(|l| (l.page, l.sym_id));
-            }
-            Some((to, id))
+        // The references of one text touch: the one under the pointer wins over one within the tolerance.
+        let counterpart = [0.0, self.link_tolerance()].into_iter().find_map(|tol| {
+            page.symbols.iter().find_map(|s| {
+                let def = prj.symbol(&s.sym)?;
+                let links = render::symbol_targets(prj, idx, page_i, &def, s);
+                links.iter().find(|(r, ..)| r.expand(tol).contains(q)).map(|&(_, to, id)| (to, id))
+            })
         });
         Some(counterpart.unwrap_or((target, 0)))
     }
