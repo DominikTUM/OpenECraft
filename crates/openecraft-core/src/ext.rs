@@ -343,6 +343,11 @@ pub struct Report {
     /// A number for what the report reads besides those (the device models of the simulation): the
     /// table is computed again when it changes.
     pub stamp: Option<Arc<StampFn>>,
+    /// What `run` and `reads` compute, for a report whose functions are made anew for each project
+    /// (a report source): the queries tell the report by this number instead of the addresses of its
+    /// functions, so its table is kept across analyses while the number stays. None: by the addresses, which a later
+    /// report may get again: a source whose `reads` hold more than the name of the report sets the number.
+    pub key: Option<u64>,
 }
 
 impl Report {
@@ -609,7 +614,7 @@ impl Registry {
     }
 
     pub fn report(&mut self, name: impl Into<String>, title: impl Into<Text>, run: impl Fn(&Project, &Analysis) -> Result<Table, String> + Send + Sync + 'static) -> &mut Self {
-        self.reports.push(Report { name: name.into(), title: title.into(), keywords: Vec::new(), run: Arc::new(run), reads: None, areas: Vec::new(), stamp: None });
+        self.reports.push(Report { name: name.into(), title: title.into(), keywords: Vec::new(), run: Arc::new(run), reads: None, areas: Vec::new(), stamp: None, key: None });
         self
     }
 

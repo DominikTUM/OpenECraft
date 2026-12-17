@@ -1042,3 +1042,32 @@ fn wire_markers_are_found_in_every_language_with_their_text_as_printed_and_a_row
         assert_eq!([&wire[0][2], &wire[1][2]], [&group, &group], "each end shows the other one");
     }
 }
+
+#[test]
+fn every_definition_without_a_code_step_declares_its_reads() {
+    let mut prj = demo_project();
+    let def = |i: usize, root: ReportRoot| ReportDef { name: format!("def_{i}"), root, columns: vec![col("Name", "name", 1.0)], ..ReportDef::default() };
+    prj.forms.report_defs = ReportRoot::ALL.iter().enumerate().map(|(i, r)| def(i, r.clone())).collect();
+    prj.forms.report_defs.push(ReportDef { name: "stepped".into(), code: "step".into(), ..def(99, ReportRoot::Device) });
+    prj.forms.report_defs.push(ReportDef { name: "newer".into(), ..def(99, ReportRoot::Unknown("later_root".into())) });
+    let step: Arc<openecraft_core::ext::ReportStepFn> = Arc::new(|_, _, t| Ok(t));
+    let steps: ReportSteps = [("step".to_string(), step)].into_iter().collect();
+    let reports = reports(&prj, &steps);
+    assert_eq!(reports.len(), ReportRoot::ALL.len() + 2);
+    for (r, d) in reports.iter().zip(&prj.forms.report_defs) {
+        if d.code.is_empty() && d.unknown().is_none() {
+            assert!(r.reads.is_some() && r.stamp.is_some() && r.key.is_some(), "{:?}", d.root);
+            assert_eq!(r.areas, areas(d), "{:?}", d.root);
+            assert!(r.areas.starts_with(&PROJECT) && r.areas.ends_with(root_areas(&d.root)));
+        } else {
+            assert!(r.reads.is_none() && r.key.is_none() && r.areas.is_empty(), "a code step or an unknown root reads everything");
+        }
+    }
+
+    // The same definitions give the same keys; a changed column gives another.
+    let again = super::reports(&prj, &steps);
+    assert!(reports.iter().zip(&again).all(|(a, b)| a.key == b.key));
+    prj.forms.report_defs[0].columns[0].format = "page.name".into();
+    assert_ne!(super::reports(&prj, &steps)[0].key, reports[0].key);
+    assert_eq!(super::reports(&prj, &steps)[1].key, reports[1].key);
+}
