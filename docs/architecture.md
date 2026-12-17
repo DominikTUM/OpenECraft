@@ -470,7 +470,7 @@ refer to each other (the registry kinds take an `&Analysis`).
   loop and the handful of helpers every pane needs (`notify`, `goto`, `show_pane`,
   `set_workspace`, `replace_project`, `add_page`). The ribbon and quick access row
   (`app/ribbon_ui.rs`), the backstage (`app/backstage.rs`), the status bar, the command
-  search, the settings dialog, the start page, the help pane, the Insert center and
+  search, the settings dialog, the welcome page, the help pane, the Insert center and
   the running of commands (`app/commands_ui.rs`) are `impl App` blocks in modules of
   their own; `app/dock_ui.rs` draws the panes, the page tabs and the panes floating
   as windows (tools open floating unless the user docked them: `dock::Placement`);
