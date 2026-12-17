@@ -131,6 +131,17 @@ pub fn segmented_tabs<T: Copy + PartialEq>(
     tabs: &[(T, &str)],
     active: &mut T,
 ) {
+    let tabs: Vec<(T, &str, &str)> = tabs.iter().map(|&(val, title)| (val, title, "")).collect();
+    segmented_tabs_with_tips(ui, id_salt, &tabs, active);
+}
+
+/// [`segmented_tabs`] with the tooltip of each tab (empty: none).
+pub fn segmented_tabs_with_tips<T: Copy + PartialEq>(
+    ui: &mut Ui,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
+    tabs: &[(T, &str, &str)],
+    active: &mut T,
+) {
     let s = style::tones(ui.visuals());
     let normal = ui.visuals().text_color();
     Frame::new()
@@ -147,7 +158,7 @@ pub fn segmented_tabs<T: Copy + PartialEq>(
                         ui.spacing_mut().item_spacing.x = 2.0;
                         let padding = ui.spacing().button_padding.max(Vec2::new(8.0, 3.0));
                         ui.spacing_mut().button_padding = padding;
-                        for &(val, title) in tabs {
+                        for &(val, title, tip) in tabs {
                             let selected = *active == val;
                             let text = if selected {
                                 RichText::new(title).small().strong().color(s.tab_active_fg)
@@ -159,7 +170,13 @@ pub fn segmented_tabs<T: Copy + PartialEq>(
                                 .fill(fill)
                                 .stroke(Stroke::NONE)
                                 .corner_radius(CornerRadius::same(5));
-                            if ui.add(btn).clicked() {
+                            let enabled = ui.is_enabled();
+                            let mut r = ui.add(btn);
+                            r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, selected, title));
+                            if !tip.is_empty() {
+                                r = r.on_hover_text(tip);
+                            }
+                            if r.clicked() {
                                 *active = val;
                             }
                         }
