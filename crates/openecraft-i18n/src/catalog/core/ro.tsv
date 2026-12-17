@@ -1,5 +1,6 @@
 # English<TAB>Română – openecraft-core: project model, checks, reports, exports (texts without a line are shown in English). Sorted by the English text: cargo run -p openecraft-i18n --example tidy
 (any)	(oricare)
+(missing main function)	(lipsește funcția principală)
 // branch not to scale	// ramificație nu este la scară
 1 · First circuit: push buttons and lamps	1 · Primul circuit: butoane și lămpi
 10 · Pump room	10 · Cameră de pompe
@@ -316,6 +317,7 @@ Coils and contacts	Bobine și contacte
 Coils, valves, lamps, heaters and motors	Bobine, supape, lămpi, încălzitoare și motoare
 Collision	Coliziune
 Column Segment is missing	Lipsește coloana Segment
+Column of the main function	Coloana funcției principale
 Column {} cannot be changed	Coloana {} nu poate fi modificată
 Commercial kitchen	Bucătărie profesională
 Commissioning date	Data punerii în funcțiune
@@ -745,6 +747,7 @@ Fullest stretch (mm)	Porțiunea cea mai plină (mm)
 Function and location	Funcție și loc de montare
 Function category	Categorie de funcție
 Function of the page	Funcția paginii
+Function text shown	Text de funcție afișat
 Function, installation site and location	Funcție, amplasament și loc de montare
 Functional assignment	Alocare funcțională
 Functional assignment (==)	Alocare funcțională (==)
@@ -1311,6 +1314,7 @@ Not reached	Neatins
 Nothing required	Nimic necesar
 Number of NC contacts	Număr de contacte NÎ
 Number of NO contacts	Număr de contacte ND
+Number of auxiliary functions	Număr de funcții auxiliare
 Number of changeover contacts	Număr de contacte comutatoare
 Number of columns of the plot frame	Numărul de coloane al chenarului
 Number of cores	Număr de fire
