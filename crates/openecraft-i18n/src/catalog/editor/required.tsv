@@ -2454,7 +2454,6 @@ PCT loops (pre-planning)	PLT-Stellen (Vorplanung)	Boucles CCP (pré-étude)	Lazo
 PDF with comments	PDF mit Kommentaren	PDF avec commentaires	PDF con comentarios
 PDF {}	PDF {}	PDF {}	PDF {}
 PE over the mounting rail	PE über die Tragschiene	PE par le rail de montage	PE por el carril de montaje
-PLC channels	SPS-Kanäle	Canaux API	Canales PLC
 PLC hardware and bus topology	SPS-Hardware und Bustopologie	Matériel automate et topologie de bus	Hardware PLC y topología de bus
 PLC hardware of {} imported	SPS-Hardware aus {} importiert	Matériel API de {} importé	Hardware del PLC de {} importado
 PLC overview	SPS-Übersicht	Vue d'ensemble API	Resumen PLC
