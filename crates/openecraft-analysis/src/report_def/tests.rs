@@ -1080,7 +1080,8 @@ fn hose_list() -> ReportDef {
             col("Medium", "medium", 1.1),
             col("Nominal size", "size", 0.8),
             col("Colour", "color", 0.6),
-            col("Length (m)", "if(length, format(value_of(length), \"0.00\"), \"–\")", 0.7),
+            // As the list rounds it: a format rounds a tie (7.895) the other way.
+            col("Length (m)", "length_text", 0.7),
             col("Page", "page", 0.6),
         ],
         ..ReportDef::default()
