@@ -57,7 +57,7 @@ pub fn table(prj: &Project, an: &Analysis, kind: ReportKind) -> Table {
         ReportKind::DrillingPattern => drilling_pattern(prj),
         ReportKind::Climate => climate_report(prj),
         ReportKind::TemperatureRise => openecraft_core::climate::rise::table(prj),
-        ReportKind::Marking => marking_report(&openecraft_core::marking::markers(prj, conns)),
+        ReportKind::Marking => marking_report(&openecraft_core::marking::markers(prj, idx, conns)),
         ReportKind::HoseList => hose_list(prj, open),
         ReportKind::PctLoops => pct_loops(prj, idx),
         ReportKind::FluidNetlist => fluid_reports::netlist(prj, open),
@@ -782,7 +782,7 @@ fn bom(prj: &Project, idx: &Index, wiring: &[RoutedWire], conns: &[Connection]) 
         g.1.push("wiring".into());
     }
     // Marker material.
-    for (part, n) in openecraft_core::marking::material(&openecraft_core::marking::markers(prj, conns)) {
+    for (part, n) in openecraft_core::marking::material(&openecraft_core::marking::markers(prj, idx, conns)) {
         let g = groups.entry(part).or_default();
         g.0 += n as f32;
         g.1.push("marking".into());
@@ -894,9 +894,14 @@ fn marking_report(markers: &[openecraft_core::marking::Marker]) -> Table {
         (tr_const!("Belongs to"), 1.6),
     ]);
     for m in markers {
-        t.push(vec![m.material.clone(), m.category.title().into(), m.text.clone(), m.count.to_string(), m.enclosure.clone(), m.group.clone()], None);
+        t.push(marking_cells(m).into(), None);
     }
     t
+}
+
+/// The cells of a marker in the marking report, the first properties of a marker in a report definition.
+pub(crate) fn marking_cells(m: &openecraft_core::marking::Marker) -> [String; 6] {
+    [m.material.clone(), m.category.title().into(), m.text.clone(), m.count.to_string(), m.enclosure.clone(), m.group.clone()]
 }
 
 /// Middle of the fullest stretch of a duct, on its centre line (plate coordinates).

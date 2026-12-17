@@ -958,3 +958,87 @@ fn a_loop_is_found_by_its_status_and_its_devices_in_every_language() {
     };
     assert_eq!(run(&prj, &an, &every).unwrap().rows, [["-NIX1, -NIX10"]], "each device once");
 }
+
+/// The marking report as a definition over the markers of the analysis.
+fn marking_list() -> ReportDef {
+    ReportDef {
+        name: "marking_list".into(),
+        root: ReportRoot::Marker,
+        columns: vec![
+            col("Material", "material", 1.2),
+            col("Category", "category", 1.0),
+            col("Text", "text", 1.6),
+            col("Count", "count", 0.5),
+            col("Enclosure", "enclosure", 0.8),
+            col("Belongs to", "group", 1.6),
+        ],
+        ..ReportDef::default()
+    }
+}
+
+#[test]
+fn the_marking_report_runs_from_a_definition_equal_to_its_function() {
+    assert!(assert_same(&marking_list(), ReportKind::Marking) > 0, "some project has markers");
+}
+
+#[test]
+fn a_marker_root_runs_alone_as_with_its_analysis_and_refuses_unknown_names() {
+    let prj = demo_project();
+    let an = Analysis::build(&prj);
+    let def = ReportDef { columns: vec![col("Text", "marker.text", 1.0), col("Count", "count", 0.5)], ..marking_list() };
+    let alone = run_alone(&prj, &def).unwrap();
+    assert!(!alone.rows.is_empty());
+    assert_eq!(alone.rows, run(&prj, &an, &def).unwrap().rows);
+    assert_eq!(alone.targets, table(&prj, &an, ReportKind::Marking).targets, "a marker leads nowhere, as in the marking report");
+    let rows = DerivedRows::of(&prj, &an, &ReportRoot::Marker).unwrap();
+    let m = Object::Derived(DerivedKind::Marker, 0);
+    let read = |obj: &Object, text: &str| evaluate_text_in(&prj, Some(&rows), obj, text).unwrap().value;
+    assert_eq!(read(&m, "marker.text"), read(&m, "text"));
+    assert!(matches!(read(&m, "count"), Value::Num(n) if n >= 1.0), "a count is a number");
+    assert!(matches!(read(&m, "nonsense"), Value::Error(_)), "an unknown name is refused");
+    assert!(matches!(read(&m, "loop.name"), Value::Error(_)), "a marker is no loop");
+    assert!(matches!(read(&Object::Derived(DerivedKind::Loop, 0), "text"), Value::Error(_)), "a loop is no marker");
+    let total = ReportDef { groups: vec!["material".into()], columns: vec![col("Material", "material", 1.0), ReportColumn { aggregate: Some(Aggregate::Sum), ..col("Count", "count", 0.5) }], ..def.clone() };
+    let pieces = run(&prj, &an, &total).unwrap();
+    let material = openecraft_core::marking::material(&openecraft_core::marking::markers(&prj, &an.index, &an.connections));
+    assert_eq!(pieces.rows.iter().filter(|r| !r[0].is_empty()).map(|r| (r[0].clone(), r[1].clone())).collect::<Vec<_>>(), material.iter().map(|(p, n)| (p.clone(), n.to_string())).collect::<Vec<_>>(), "the sum of count is the marker material");
+    let with = |root: ReportRoot, format: &str| check(&prj, &ReportDef { root, columns: vec![col("X", format, 1.0)], ..def.clone() });
+    for name in DerivedKind::Marker.names() {
+        assert!(with(ReportRoot::Marker, name).is_ok() && with(ReportRoot::Marker, &format!("marker.{name}")).is_ok(), "{name}");
+    }
+    assert!(with(ReportRoot::Marker, "nonsense").is_err() && with(ReportRoot::Marker, "loop.name").is_err());
+    assert!(with(ReportRoot::PctLoop, "text").is_err() && with(ReportRoot::Device, "marker.text").is_err());
+}
+
+#[test]
+fn wire_markers_are_found_in_every_language_with_their_text_as_printed_and_a_row_per_end() {
+    use openecraft_core::marking::WireText;
+    use openecraft_i18n::{with_lang, Lang};
+    let mut prj = demo_project();
+    let mut an = Analysis::build(&prj);
+    let mut wires = 0;
+    for c in Arc::make_mut(&mut an.connections).iter_mut().filter(|c| c.cable.is_empty()) {
+        c.number = if wires == 0 { "01".into() } else { String::new() };
+        wires += 1;
+    }
+    assert!(wires > 1);
+    let def = ReportDef {
+        filter: "category_code = \"wire\"".into(),
+        columns: vec![col("Text", "text", 1.0), col("Count", "count", 1.0), col("Group", "group", 1.0)],
+        ..marking_list()
+    };
+    for lang in [Lang::En, Lang::De] {
+        let numbers = with_lang(lang, || run(&prj, &an, &def)).unwrap();
+        assert_eq!(numbers.rows, [["01", "2", "01"]], "a label per end, none for a wire without a number, {lang:?}");
+    }
+    let one = ReportDef { filter: "category_code = \"wire\" and text = \"1\"".into(), ..def.clone() };
+    assert!(run(&prj, &an, &one).unwrap().rows.is_empty(), "01 is not 1");
+    prj.marking.wire_text = WireText::Destination;
+    let ends = run(&prj, &an, &def).unwrap().rows;
+    assert_eq!(ends.len(), 2 * wires, "a row per end");
+    for wire in ends.chunks(2) {
+        assert_eq!((wire[0][1].as_str(), wire[1][1].as_str()), ("1", "1"));
+        let group = format!("{} – {}", wire[1][0], wire[0][0]);
+        assert_eq!([&wire[0][2], &wire[1][2]], [&group, &group], "each end shows the other one");
+    }
+}

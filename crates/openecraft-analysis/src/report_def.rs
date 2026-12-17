@@ -8,8 +8,9 @@ use openecraft_core::fluid;
 use openecraft_core::format_lang::{find_function, Value};
 use openecraft_core::forms::{Aggregate, ReportColumn, ReportDef, ReportRoot};
 use openecraft_core::index::Index;
+use openecraft_core::marking;
 use openecraft_core::model::{natural_cmp, Project};
-use openecraft_core::netlist::Netlist;
+use openecraft_core::netlist::{Connection, Netlist};
 use openecraft_core::params::Text;
 use openecraft_core::plc_hw;
 use openecraft_core::process;
@@ -347,6 +348,7 @@ impl DerivedRows {
             DerivedKind::Hose => Self::hoses(prj, &an.open),
             DerivedKind::Tubing => Self::tubing(prj, &an.open),
             DerivedKind::Loop => Self::loops(prj, &an.index),
+            DerivedKind::Marker => Self::markers(prj, &an.index, &an.connections),
         })
     }
 
@@ -503,6 +505,28 @@ impl DerivedRows {
             })
             .collect();
         Self::new(DerivedKind::Loop, rows)
+    }
+
+    /// The markers in the order of the marking report: its cells, `count` as a number, and the category as the CSV export
+    /// names it, the same in every language. They lead nowhere, as there.
+    fn markers(prj: &Project, idx: &Index, conns: &[Connection]) -> Self {
+        let rows = marking::markers(prj, idx, conns)
+            .iter()
+            .map(|m| {
+                let [material, category, text, _, enclosure, group] = crate::reports::marking_cells(m);
+                let values = vec![
+                    text_value(&material),
+                    text_value(&category),
+                    text_value(m.category.code()),
+                    text_value(&text),
+                    Value::Num(f64::from(m.count)),
+                    text_value(&enclosure),
+                    text_value(&group),
+                ];
+                (values, None)
+            })
+            .collect();
+        Self::new(DerivedKind::Marker, rows)
     }
 }
 
