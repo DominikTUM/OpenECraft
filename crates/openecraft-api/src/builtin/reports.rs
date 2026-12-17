@@ -116,7 +116,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     CtxSpec {
         name: "define_report",
         help: tr_const!("Stores a report definition in the project, a report of its name beside the built-in ones; a definition of the same name is replaced"),
-        params: &[param("definition", Kind::Str, tr_const!("The definition as JSON with its name (snake_case) and title: root (page, device, function, cable or part), filter, sorts (format, descending) and columns (header, format, width, optional, aggregate), groups, total"))],
+        params: &[param("definition", Kind::Str, tr_const!("The definition as JSON with its name (snake_case) and title: root (page, device, function, cable or part), filter, sorts (format, descending) and columns (header, format, width, optional, aggregate), groups, total, code (a step of list_report_steps)"))],
         run: define_report,
     },
     CtxSpec {
@@ -142,6 +142,10 @@ fn define_report(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     }
     if openecraft_core::model::ReportId::new(&def.name).builtin().is_some() || is_fixed(&def.name) {
         return Err(tr_fmt!("{} is the name of a built-in report", def.name));
+    }
+    // Whether a plugin has the step is not known here: the report says so while none has it.
+    if !def.code.is_empty() && !crate::is_snake_case(&def.code) {
+        return Err(tr_fmt!("Unknown report step: {}", def.code));
     }
     openecraft_analysis::report_def::run(ctx.project(), &def)?;
     ctx.edit(|prj| {
