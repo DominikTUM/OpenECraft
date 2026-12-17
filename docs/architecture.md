@@ -460,7 +460,9 @@ refer to each other (the registry kinds take an `&Analysis`).
   `crates/openecraft-panes/src/insert_center.rs` holds the search, favorites and recently used
   entries of the Insert center, `crates/openecraft-shell/src/shortcuts.rs` the keys of every command,
   `crates/openecraft-shell/src/gestures.rs` the mouse gestures and modifier keys of the views,
-  `crates/openecraft-shell/src/style.rs` the state colours (light and dark, tested for contrast).
+  `crates/openecraft-ui/src/style.rs` (re-exported by the shell) the state colours and the tones of the
+  surfaces (light and dark, tested for contrast), `crates/openecraft-ui/src/ui_kit.rs` the cards, chips
+  and segmented tabs drawn with them.
   The tests check that every command has a place in the shell and every pane a
   command, so a new feature cannot be unreachable. Icons are vector paths in
   `openecraft_ui::icons`.
