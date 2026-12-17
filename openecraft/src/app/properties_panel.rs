@@ -1067,12 +1067,12 @@ impl App {
                 ui.separator();
                 ui.label(RichText::new(tr("Cross references")).strong());
                 let mut jump = None;
-                for (kind, locs) in [(tr("Main"), &dev.mains), (tr("Aux"), &dev.auxs), ("", &dev.others)] {
+                for (kind, locs) in [(tr("Main"), &dev.mains), (tr("Aux"), &dev.auxs), ("", &dev.others), ("", &dev.overviews)] {
                     for loc in locs {
                         let inst = self.session.prj.pages[loc.page].symbols.iter().find(|x| x.id == loc.sym_id);
                         let Some(inst) = inst else { continue };
                         let dname = self.session.prj.symbol(&inst.sym).map(|d| tr(d.name)).unwrap_or("?");
-                        let extra = if inst.label.is_empty() { inst.pins.join("-") } else { inst.label.clone() };
+                        let extra = function_name(&self.session.prj, inst);
                         let me = if loc.sym_id == s.id { " ◀" } else { "" };
                         if ui.link(format!("{} {kind} {dname} {extra}{me}", loc.reference(&self.session.prj))).clicked() {
                             jump = Some((loc.page, loc.sym_id));
@@ -1185,6 +1185,14 @@ fn pin_ends_field(ui: &mut egui::Ui, id: u64, pins: &[String], ends: &mut std::c
             };
         }
     });
+}
+
+/// What names a function in the list of its device: its label (of a further placement the one of its function), else
+/// its connection points (of a further placement those it shows, else those of its function).
+fn function_name(prj: &Project, s: &SymbolInst) -> String {
+    let f = prj.function_of(s);
+    let pins = if s.pins.iter().all(String::is_empty) { &f.pins } else { &s.pins };
+    if f.label.is_empty() { pins.join("-") } else { f.label.clone() }
 }
 
 #[cfg(test)]
