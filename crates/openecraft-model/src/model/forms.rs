@@ -555,6 +555,14 @@ pub enum ReportRoot {
     Marker,
     /// The point-to-point connections of the analysis, as the connection list lists them.
     Connection,
+    /// The terminals with what is connected on each side, as the terminal connections list them.
+    Terminal,
+    /// The plug pins with what is connected on each side, as the pin connections list them.
+    PlugPin,
+    /// The connection points of the devices with their connections, as the device connections list them.
+    ConnectionPoint,
+    /// The cores of the cables with both ends, as the cable connections list them.
+    CableCore,
     /// The name of a kind of a newer version, saved as it was read: refusing it would keep the whole
     /// project from being opened for one definition. New kinds therefore are plain names.
     #[serde(untagged)]
@@ -564,7 +572,7 @@ pub enum ReportRoot {
 impl ReportRoot {
     /// The kinds this version knows, in the order they are offered; a new one is entered here and in
     /// [`ReportRoot::title`].
-    pub const ALL: &'static [ReportRoot] = &[ReportRoot::Page, ReportRoot::Device, ReportRoot::Function, ReportRoot::Cable, ReportRoot::Part, ReportRoot::Net, ReportRoot::PlcChannel, ReportRoot::Hose, ReportRoot::Tubing, ReportRoot::PctLoop, ReportRoot::Marker, ReportRoot::Connection];
+    pub const ALL: &'static [ReportRoot] = &[ReportRoot::Page, ReportRoot::Device, ReportRoot::Function, ReportRoot::Cable, ReportRoot::Part, ReportRoot::Net, ReportRoot::PlcChannel, ReportRoot::Hose, ReportRoot::Tubing, ReportRoot::PctLoop, ReportRoot::Marker, ReportRoot::Connection, ReportRoot::Terminal, ReportRoot::PlugPin, ReportRoot::ConnectionPoint, ReportRoot::CableCore];
 
     /// The name of the kind as it is shown; that of a newer version as it is stored.
     pub fn title(&self) -> &str {
@@ -581,6 +589,10 @@ impl ReportRoot {
             ReportRoot::PctLoop => tr("PCT loops"),
             ReportRoot::Marker => tr("Markers"),
             ReportRoot::Connection => tr("Connections"),
+            ReportRoot::Terminal => tr("Terminals"),
+            ReportRoot::PlugPin => tr("Plug pins"),
+            ReportRoot::ConnectionPoint => tr("Connection points"),
+            ReportRoot::CableCore => tr("Cores"),
             ReportRoot::Unknown(name) => name,
         }
     }
@@ -594,7 +606,7 @@ impl ReportRoot {
             ReportRoot::Function => ObjectClass::Function,
             ReportRoot::Cable => ObjectClass::Cable,
             ReportRoot::Part => ObjectClass::Part,
-            ReportRoot::Net | ReportRoot::PlcChannel | ReportRoot::Hose | ReportRoot::Tubing | ReportRoot::PctLoop | ReportRoot::Marker | ReportRoot::Connection | ReportRoot::Unknown(_) => return None,
+            ReportRoot::Net | ReportRoot::PlcChannel | ReportRoot::Hose | ReportRoot::Tubing | ReportRoot::PctLoop | ReportRoot::Marker | ReportRoot::Connection | ReportRoot::Terminal | ReportRoot::PlugPin | ReportRoot::ConnectionPoint | ReportRoot::CableCore | ReportRoot::Unknown(_) => return None,
         })
     }
 
@@ -613,6 +625,10 @@ impl ReportRoot {
             ReportRoot::PctLoop => Some(DerivedKind::Loop),
             ReportRoot::Marker => Some(DerivedKind::Marker),
             ReportRoot::Connection => Some(DerivedKind::Connection),
+            ReportRoot::Terminal => Some(DerivedKind::Terminal),
+            ReportRoot::PlugPin => Some(DerivedKind::PlugPin),
+            ReportRoot::ConnectionPoint => Some(DerivedKind::ConnectionPoint),
+            ReportRoot::CableCore => Some(DerivedKind::CableCore),
             _ => None,
         }
     }

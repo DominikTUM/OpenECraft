@@ -1081,7 +1081,7 @@ pub enum Object {
     /// from the analysis, where a report over the connections reads them
     /// ([`DerivedKind::Connection`]).
     Connection(crate::model::connection::ConnectionKey),
-    /// An object of an analysis (a net, a PLC channel, a hose, a PCT loop, a marker, a connection): its kind and its index among the rows of one
+    /// An object of an analysis (a net, a PLC channel, a hose, a PCT loop, a marker, a connection, a terminal, a plug pin, a connection point, a core): its kind and its index among the rows of one
     /// report run. Valid only within that run, never stored.
     Derived(DerivedKind, u32),
 }
@@ -1097,6 +1097,14 @@ pub enum DerivedKind {
     Marker,
     /// A connection, by its place in the list: several can have one key.
     Connection,
+    /// A connection at a terminal, or a terminal without one.
+    Terminal,
+    /// A connection at a pin of a plug, or a pin without one.
+    PlugPin,
+    /// A connection at a connection point of a device, or a point without one.
+    ConnectionPoint,
+    /// A connection on a core of a cable, or a core without one.
+    CableCore,
 }
 
 impl DerivedKind {
@@ -1110,6 +1118,10 @@ impl DerivedKind {
             DerivedKind::Loop => "loop",
             DerivedKind::Marker => "marker",
             DerivedKind::Connection => "connection",
+            DerivedKind::Terminal => "terminal",
+            DerivedKind::PlugPin => "plug_pin",
+            DerivedKind::ConnectionPoint => "connection_point",
+            DerivedKind::CableCore => "cable_core",
         }
     }
 
@@ -1132,6 +1144,12 @@ impl DerivedKind {
             DerivedKind::Connection => &[
                 "number", "potential", "from", "to", "page", "color", "cross_section", "cable", "core", "wire_type", "key", "from_device", "to_device", "to_page",
                 "harness", "route_traced",
+            ],
+            DerivedKind::Terminal => &["strip", "terminal", "side", "side_code", "target", "number", "cable", "core", "color", "cross_section", "page"],
+            DerivedKind::PlugPin => &["plug", "pin", "side", "side_code", "target", "number", "cable", "core", "color", "cross_section", "page"],
+            DerivedKind::ConnectionPoint => &["device", "point", "function", "symbol", "target", "number", "cable", "core", "color", "cross_section", "page"],
+            DerivedKind::CableCore => &[
+                "cable", "type", "length", "length_text", "source", "core", "target", "number", "potential", "cross_section", "reserve",
             ],
         }
     }
@@ -1170,6 +1188,10 @@ impl Object {
             Object::Derived(DerivedKind::Loop, i) => tr_fmt!("PCT loop {}", i + 1),
             Object::Derived(DerivedKind::Marker, i) => tr_fmt!("Marker {}", i + 1),
             Object::Derived(DerivedKind::Connection, i) => tr_fmt!("Connection {}", i + 1),
+            Object::Derived(DerivedKind::Terminal, i) => tr_fmt!("Terminal {}", i + 1),
+            Object::Derived(DerivedKind::PlugPin, i) => tr_fmt!("Plug pin {}", i + 1),
+            Object::Derived(DerivedKind::ConnectionPoint, i) => tr_fmt!("Connection point {}", i + 1),
+            Object::Derived(DerivedKind::CableCore, i) => tr_fmt!("Core {}", i + 1),
         }
     }
 

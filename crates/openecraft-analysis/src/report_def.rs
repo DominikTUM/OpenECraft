@@ -27,6 +27,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
+mod points;
 mod shipped;
 pub use shipped::shipped;
 
@@ -40,8 +41,8 @@ pub fn root_areas(root: &ReportRoot) -> &'static [Area] {
         Some(DerivedKind::Net | DerivedKind::PlcChannel) => &[Area::Netlist],
         Some(DerivedKind::Hose | DerivedKind::Tubing) => &[Area::Open],
         Some(DerivedKind::Loop) => &[Area::Index],
-        Some(DerivedKind::Marker) => &[Area::Index, Area::Connections],
-        Some(DerivedKind::Connection) => &[Area::Connections],
+        Some(DerivedKind::Marker | DerivedKind::ConnectionPoint) => &[Area::Index, Area::Connections],
+        Some(DerivedKind::Connection | DerivedKind::Terminal | DerivedKind::PlugPin | DerivedKind::CableCore) => &[Area::Connections],
     }
 }
 
@@ -222,9 +223,22 @@ pub fn check(prj: &Project, def: &ReportDef) -> Result<(), String> {
 pub fn run_until(prj: &Project, derived: Option<&DerivedRows>, def: &ReportDef, cancelled: &dyn Fn() -> bool) -> Result<Table, String> {
     check(prj, def)?;
     let _kept = keep_device_symbols(prj);
+    // A format that only names a property of a row is its value: most columns of the shipped definitions, for which the
+    // evaluator would run at every row.
+    let plain: HashMap<&str, &'static str> = derived
+        .iter()
+        .flat_map(|d| def.formats().filter_map(move |f| Some((f.as_str(), d.kind.property(&f.split('.').map(String::from).collect::<Vec<_>>())?))))
+        .collect();
     let eval = |(obj, element): &At, text: &str| -> Value {
         if cancelled() {
             return Value::Empty;
+        }
+        let named = derived.zip(plain.get(text)).and_then(|(rows, name)| match obj {
+            Object::Derived(kind, row) => rows.value(*kind, *row, name),
+            _ => None,
+        });
+        if let Some(v) = named {
+            return v;
         }
         let found = match element {
             None => evaluate_text_in(prj, derived.map(|d| d as &dyn Derived), obj, text),
@@ -431,6 +445,10 @@ impl DerivedRows {
             DerivedKind::Loop => Self::loops(prj, rd.index()),
             DerivedKind::Marker => Self::markers(prj, rd.index(), rd.connections()),
             DerivedKind::Connection => Self::connections(prj, rd.connections()),
+            DerivedKind::Terminal => points::terminals(prj, rd.connections()),
+            DerivedKind::PlugPin => points::plug_pins(prj, rd.connections()),
+            DerivedKind::ConnectionPoint => points::connection_points(prj, rd.index(), rd.connections()),
+            DerivedKind::CableCore => points::cores(prj, rd.connections()),
         })
     }
 
