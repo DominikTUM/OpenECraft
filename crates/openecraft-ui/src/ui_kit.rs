@@ -202,6 +202,12 @@ pub fn toolbar<R>(ui: &mut Ui, body: impl FnOnce(&mut Ui) -> R) -> R {
     r
 }
 
+/// A row of one line filled from the right: the buttons at its end first, then what takes the
+/// rest of the width. A right-to-left layout of its own would be as high as the space left.
+pub fn row_from_right<R>(ui: &mut Ui, body: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.horizontal(|ui| ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), body).inner).inner
+}
+
 /// Floating dialog frame with a crisp border and soft elevation.
 pub fn floating_frame(style: &egui::Style) -> Frame {
     let v = &style.visuals;

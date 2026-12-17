@@ -29,3 +29,22 @@ fn primitives_render_in_dark_and_light_themes() {
         assert_eq!(active, 0);
     }
 }
+
+#[test]
+fn a_row_filled_from_the_right_is_one_line_high() {
+    let ctx = egui::Context::default();
+    let mut height = 0.0;
+    let mut text = String::new();
+    ctx.run_ui(egui::RawInput::default(), |ui| {
+        let top = ui.cursor().top();
+        row_from_right(ui, |ui| {
+            let _ = ui.button("x");
+            let w = ui.available_width();
+            ui.add(egui::TextEdit::singleline(&mut text).desired_width(w));
+        });
+        height = ui.cursor().top() - top;
+    })
+    .textures_delta
+    .clear();
+    assert!(height > 0.0 && height < 60.0, "{height}");
+}
