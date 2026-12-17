@@ -2042,6 +2042,14 @@ pub fn main_function_text(prj: &Project, s: &SymbolInst, mains: usize, others: u
     }
 }
 
+/// Where a row about a device leads (page index, symbol): the function the device list and `device.main_function`
+/// show, else its first symbol.
+pub fn device_place(prj: &Project, tag: &str) -> Option<(usize, u64)> {
+    let symbols = device_symbols(prj, tag);
+    let listed = listed_functions(prj, &symbols).first().map(|(_, page, s)| (*page, s.id));
+    listed.or_else(|| symbols.first().map(|(page, s)| (*page, s.id)))
+}
+
 /// The functions the device list counts among the `symbols` of a device, as the project index sorts them (rank,
 /// page, symbol): rank 0 main functions, 1 PLC points, terminals, plug pins and connection points, 2 auxiliary
 /// functions, 3 overview symbols; device boxes left out.

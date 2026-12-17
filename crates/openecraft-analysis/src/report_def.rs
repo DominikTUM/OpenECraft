@@ -8,7 +8,7 @@ use openecraft_core::format_lang::{find_function, Value};
 use openecraft_core::forms::{Aggregate, ReportColumn, ReportDef, ReportRoot};
 use openecraft_core::model::{natural_cmp, Project};
 use openecraft_core::params::Text;
-use openecraft_core::properties::{keep_device_symbols, Object, PropDef};
+use openecraft_core::properties::{device_place, keep_device_symbols, Object, PropDef};
 use openecraft_core::table::Table;
 use openecraft_core::units::UnitGroup;
 use openecraft_i18n::{tr_const, tr_fmt};
@@ -175,6 +175,8 @@ pub fn run(prj: &Project, def: &ReportDef) -> Result<Table, String> {
     for (target, row) in targets.into_iter().zip(cells) {
         t.push(shown.iter().map(|&i| row[i].clone()).collect(), target);
     }
+    t.tag_columns = shown.iter().enumerate().filter(|(_, &i)| def.columns[i].tags).map(|(k, _)| k).collect();
+    t.device_link_columns = shown.iter().enumerate().filter(|(_, &i)| def.columns[i].device_links).map(|(k, _)| k).collect();
     t.sum_rows = usize::from(total);
     let no_sum = |c: &ReportColumn| matches!(c.aggregate, Some(Aggregate::Min | Aggregate::Max | Aggregate::Avg | Aggregate::List));
     t.not_summed = shown.iter().enumerate().filter(|(_, &i)| no_sum(&def.columns[i])).map(|(k, _)| k).collect();
@@ -228,8 +230,22 @@ fn objects(prj: &Project, root: &ReportRoot) -> Vec<(Object, Option<(usize, u64)
     match root {
         ReportRoot::Page => prj.pages.iter().enumerate().map(|(i, p)| (Object::Page(p.id), Some((i, 0)))).collect(),
         ReportRoot::Function => prj.pages.iter().enumerate().flat_map(|(i, p)| p.symbols.iter().map(move |s| (Object::Function(s.id), Some((i, s.id))))).collect(),
-        ReportRoot::Device => prj.all_tags().into_iter().map(|t| (Object::Device(t), None)).collect(),
-        ReportRoot::Cable => prj.cables.iter().map(|c| (Object::Cable(c.tag.clone()), None)).collect(),
+        ReportRoot::Device => prj
+            .all_tags()
+            .into_iter()
+            .map(|t| {
+                let target = device_place(prj, &t);
+                (Object::Device(t), target)
+            })
+            .collect(),
+        // A cable leads to its first definition line.
+        ReportRoot::Cable => {
+            let mut lines: HashMap<&str, (usize, u64)> = HashMap::new();
+            for (i, d) in prj.pages.iter().enumerate().flat_map(|(i, p)| p.cable_defs.iter().map(move |d| (i, d))) {
+                lines.entry(&d.cable).or_insert((i, d.id));
+            }
+            prj.cables.iter().map(|c| (Object::Cable(c.tag.clone()), lines.get(c.tag.as_str()).copied())).collect()
+        }
         ReportRoot::Part => prj.parts.iter().map(|p| (Object::Part(p.number.clone()), None)).collect(),
         ReportRoot::Unknown(_) => Vec::new(),
     }
