@@ -534,9 +534,15 @@ pub fn replace_symbol(prj: &mut Project, page: usize, id: u64, key: &str) -> Res
     Ok(())
 }
 
-/// Moves the wire ends and junctions at the first point of each of `moves` to its second.
+/// Moves the wire ends and junctions at the first point of each of `moves` to its second;
+/// the definition points on those wires keep their share of the drawn length.
 fn follow_points(page: &mut Page, moves: &[(P, P)]) {
     let to = |q: P| moves.iter().find(|(a, _)| a.same(q)).map(|(_, b)| *b);
+    let line = |wires: &[Wire], id: u64| wires.iter().position(|w| w.id == id);
+    let held: Vec<(usize, f32)> = page.conn_defs.iter().enumerate().filter_map(|(i, c)| {
+        let w = &page.wires[line(&page.wires, c.line)?];
+        c.lies_on(w).then(|| (i, w.share_at(c.pos)))
+    }).collect();
     for w in &mut page.wires {
         if let Some(b) = to(w.a) {
             w.a = b;
@@ -548,6 +554,12 @@ fn follow_points(page: &mut Page, moves: &[(P, P)]) {
     for j in &mut page.junctions {
         if let Some(b) = to(j.pos) {
             j.pos = b;
+        }
+    }
+    for (i, share) in held {
+        let c = &mut page.conn_defs[i];
+        if let Some(w) = line(&page.wires, c.line).map(|at| &page.wires[at]) {
+            (c.pos, c.t) = (w.at_share(share), share);
         }
     }
 }

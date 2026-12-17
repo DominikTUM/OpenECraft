@@ -18,8 +18,14 @@ fn applies_to_the_whole_connection() {
     let mut prj = project();
     prj.pages[0].conn_defs.push(ConnDef { id: 1, pos: p(40.0, 20.0), number: "W7".into(), color: "BU".into(), cross_section: "1.5 mm²".into(), cable: "-W1".into(), core: "2".into(), ..Default::default() });
     let open = Netlist::build(&prj, false);
-    assert!(problems(&prj, &open).iter().any(|i| i.severity == Severity::Info));
-    assert_eq!(apply(&mut prj, &open, 0, 1), 2);
+    assert_eq!(crate::wirenum::number_of(&prj, &open.nets[open.wire_net[&11]]), "", "a point on no line gives nothing");
+    let pg = &mut prj.pages[0];
+    pg.conn_defs[0].bind(&pg.wires);
+    assert_eq!(crate::wirenum::number_of(&prj, &open.nets[open.wire_net[&11]]), "W7", "read from the point");
+    let mut placed = prj.clone();
+    assert_eq!(apply(&mut placed, &open, 0, 1, false), 2);
+    assert!(placed.pages[0].wires.iter().all(|w| w.number.is_empty()), "the number stays on the point");
+    assert_eq!(apply(&mut prj, &open, 0, 1, true), 2);
     let w = &prj.pages[0].wires;
     assert_eq!((w[1].number.as_str(), w[1].color.as_str(), w[1].number_fixed), ("W7", "BU", true));
     // The cable core goes to the wire under the point only.
@@ -36,6 +42,7 @@ fn adopt_takes_the_current_values() {
     let mut prj = project();
     prj.pages[0].wires[1].color = "RD".into();
     prj.pages[0].wires[0].number = "5".into();
+    prj.pages[0].wires[0].number_fixed = true;
     let open = Netlist::build(&prj, false);
     let cd = adopt(&prj, &open, 0, p(60.0, 40.0));
     assert_eq!((cd.number.as_str(), cd.color.as_str()), ("5", "RD"));
@@ -81,6 +88,46 @@ fn a_point_whose_line_is_deleted_is_an_orphan_and_keeps_its_line() {
 }
 
 #[test]
+fn the_number_of_a_point_beats_the_wires_and_follows_a_number_typed() {
+    let mut prj = project();
+    prj.pages[0].wires[0].number = "5".into();
+    let mut cd = ConnDef { id: 1, pos: p(60.0, 40.0), number: "W7".into(), ..Default::default() };
+    cd.bind(&prj.pages[0].wires);
+    prj.pages[0].conn_defs.push(cd);
+    // A point off its line gives nothing.
+    prj.pages[0].conn_defs.push(ConnDef { id: 2, pos: p(0.0, 0.0), line: 12, number: "W9".into(), ..Default::default() });
+    let open = Netlist::build(&prj, false);
+    let (net, other) = (open.nets[open.wire_net[&10]].clone(), open.nets[open.wire_net[&12]].clone());
+    let index = Index::all(&prj);
+    let given = values_of(&definition_points_of(&index, &net.wires));
+    assert_eq!(given.number, Value { text: "W7".into(), source: Source::Point(1) });
+    assert_eq!(effective(&given.number, "5".into()).text, "W7");
+    assert_eq!(effective(&Value::default(), "5".into()).source, Source::Wire);
+    assert!(definition_points_of(&index, &other.wires).is_empty());
+    crate::wirenum::set(&mut prj, &net, "W8", true);
+    assert_eq!((prj.pages[0].conn_defs[0].number.as_str(), crate::wirenum::number_of(&prj, &net).as_str()), ("W8", "W8"));
+    assert_eq!(prj.pages[0].conn_defs[1].number, "W9", "not on the connection");
+    assert_eq!(crate::wirenum::clear(&mut prj, false), 0, "W8 is set by hand");
+    crate::wirenum::clear(&mut prj, true);
+    assert_eq!(crate::wirenum::number_of(&prj, &net), "");
+}
+
+/// Regression: a point placed for its colour does not fix the automatic number of its
+/// connection; a number set by hand it shows.
+#[test]
+fn a_placed_point_takes_only_a_number_set_by_hand() {
+    let mut prj = project();
+    for w in &mut prj.pages[0].wires {
+        w.number = "5".into();
+    }
+    let open = Netlist::build(&prj, false);
+    let cd = adopt(&prj, &open, 0, p(40.0, 20.0));
+    assert_eq!((cd.line, cd.number.as_str()), (10, ""));
+    prj.pages[0].wires[1].number_fixed = true;
+    assert_eq!(adopt(&prj, &open, 0, p(40.0, 20.0)).number, "5");
+}
+
+#[test]
 fn label_lists_the_values() {
     let cd = ConnDef { number: "12".into(), cross_section: "2.5 mm²".into(), cable: "-W1".into(), core: "BN".into(), ..Default::default() };
     assert_eq!(label(&cd), "12  2.5 mm²  -W1:BN");
@@ -98,7 +145,7 @@ fn a_point_on_a_crossing_belongs_to_its_line() {
     assert_eq!((cd.line, cd.t, cd.color.as_str()), (12, 0.5, ""));
     (cd.id, cd.color) = (1, "RD".into());
     prj.pages[0].conn_defs.push(cd);
-    assert_eq!(apply(&mut prj, &open, 0, 1), 1);
+    assert_eq!(apply(&mut prj, &open, 0, 1, true), 1);
     let color = |id: u64| prj.pages[0].wires.iter().find(|w| w.id == id).unwrap().color.clone();
     assert_eq!((color(12).as_str(), color(13).as_str()), ("RD", "BK"));
 }
@@ -143,4 +190,23 @@ fn follow_keeps_points_on_a_bent_wire() {
     follow(&mut prj, &before, None);
     assert_eq!(prj.pages[0].conn_defs[0].pos, p(120.0, 20.0));
     assert_eq!(orphans(&prj).len(), 1);
+}
+
+/// A point that gives a number takes other numbers off the wires: what reads a wire alone
+/// and an older version do not show them.
+#[test]
+fn a_number_on_a_point_takes_others_off_the_wires() {
+    let mut prj = project();
+    for (w, number) in prj.pages[0].wires.iter_mut().zip(["5", "5", "6"]) {
+        (w.number, w.number_fixed) = (number.into(), true);
+    }
+    let mut cd = ConnDef { id: 1, pos: p(40.0, 20.0), number: "W7".into(), ..Default::default() };
+    cd.bind(&prj.pages[0].wires);
+    prj.pages[0].conn_defs.push(cd);
+    let open = Netlist::build(&prj, false);
+    assert_eq!(crate::wirenum::numbers_of(&prj, &open.nets[open.wire_net[&10]]), ["5", "W7"]);
+    assert_eq!(apply(&mut prj, &open, 0, 1, false), 2);
+    assert_eq!(prj.pages[0].wires.iter().map(|w| w.number.as_str()).collect::<Vec<_>>(), ["", "", "6"]);
+    let shown = crate::wirenum::wire_numbers(&prj, &open, Some(0));
+    assert_eq!([10, 11, 12].map(|id| shown[&id].as_str()), ["W7", "W7", "6"]);
 }

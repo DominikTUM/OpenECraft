@@ -1392,6 +1392,18 @@ fn connect(prj: &mut Project, a: &Args) -> Result<Value, String> {
     Ok(json!({ "ids": ids, "points": path.into_iter().map(xy).collect::<Vec<_>>() }))
 }
 
+/// The number the wire `id` of page `page` shows; the netlist is built only for a project
+/// with numbers on definition points.
+fn wire_number(prj: &Project, page: usize, id: u64) -> String {
+    let own = || prj.pages[page].wires.iter().find(|w| w.id == id).map(|w| w.number.clone()).unwrap_or_default();
+    if prj.pages.iter().flat_map(|pg| &pg.conn_defs).all(|c| c.number.is_empty()) {
+        return own();
+    }
+    let open = openecraft_core::netlist::Netlist::build(prj, false);
+    let unit = openecraft_core::wirenum::unit_of_wire(prj, &open, id);
+    unit.map(|u| conndef::values_of(&conndef::definition_points_of(&conndef::Index::new(prj, u.wires.iter().map(|w| w.0)), &u.wires)).number.text).filter(|n| !n.is_empty()).unwrap_or_else(own)
+}
+
 fn update_wire(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let i = editable(prj, a.req("page"))?;
     let policy=a.str("junction_policy").map(wire_policy).transpose()?;
@@ -1407,6 +1419,19 @@ fn update_wire(prj: &mut Project, a: &Args) -> Result<Value, String> {
     } else { None };
     let color = a.str("color").map(|v| wire_color(prj, v)).transpose()?;
     let cross = a.str("cross_section").map(cross_section).transpose()?;
+    // The number of the connection is read from its definition points first; those on a
+    // released page stay as they are.
+    if let Some(n) = a.str("number").filter(|_| prj.pages.iter().flat_map(|pg| &pg.conn_defs).any(|c| !c.number.is_empty())) {
+        let open = openecraft_core::netlist::Netlist::build(prj, false);
+        if let Some(unit) = openecraft_core::wirenum::unit_of_wire(prj, &open, id) {
+            let locked: Vec<u64> = unit.wires.iter().map(|&(pi, line)| (&prj.pages[pi], line)).filter(|(pg, line)| pg.locked && pg.conn_defs.iter().any(|c| c.line == *line && !c.number.is_empty())).map(|(pg, _)| pg.id).collect();
+            if !locked.is_empty() {
+                return Err(openecraft_core::model::released::Refusal::of(prj, locked).refuse());
+            }
+            conndef::set_number(prj, &unit.wires, n);
+        }
+    }
+    let number = a.str("number").map_or_else(|| wire_number(prj, i, id), str::to_string);
     let w = prj.pages[i].wires.iter_mut().find(|w| w.id == id).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No wire with id {}", id)))?;
     if let Some(bend) = bend { w.bend = bend; }
     if let Some(policy)=policy {w.explicit_junctions=policy;}
@@ -1456,7 +1481,7 @@ fn update_wire(prj: &mut Project, a: &Args) -> Result<Value, String> {
         w.length = l;
     }
     let medium = w.medium.map(|m| m.code()).unwrap_or_default();
-    Ok(json!({ "id": w.id, "number": w.number, "hide_labels": w.hide_labels,"labels":w.labels,"junction_policy":w.junction_policy(), "color": w.color, "cross_section": w.cross_section, "wire_type": w.wire_type, "class": w.class, "cable": w.cable, "core": w.core, "bezier_offsets": w.bend.map(|b| b.map(xy)), "core_offset": w.core_offset.map(xy), "cable_offset": w.cable_offset.map(xy), "medium": medium, "length": w.length }))
+    Ok(json!({ "id": w.id, "number": number, "hide_labels": w.hide_labels,"labels":w.labels,"junction_policy":w.junction_policy(), "color": w.color, "cross_section": w.cross_section, "wire_type": w.wire_type, "class": w.class, "cable": w.cable, "core": w.core, "bezier_offsets": w.bend.map(|b| b.map(xy)), "core_offset": w.core_offset.map(xy), "cable_offset": w.cable_offset.map(xy), "medium": medium, "length": w.length }))
 }
 
 /// Takes the style parameters of `add_text` / `update_text` that are given.
@@ -2020,7 +2045,8 @@ fn place_definition_point(prj: &mut Project, a: &Args) -> Result<Value, String> 
 }
 
 /// A new definition point at `pos` on the wire `line` (also where another one runs through the
-/// same place) with the values of `a`, applied to its connection.
+/// same place) with the values of `a`, applied to its connection but for the number, which is
+/// read from the point.
 fn define_point(prj: &mut Project, i: usize, line: u64, pos: P, a: &Args) -> Result<Value, String> {
     a.str("color").map(|v| wire_color(prj, v)).transpose()?;
     a.str("cross_section").map(cross_section).transpose()?;
@@ -2038,7 +2064,7 @@ fn define_point(prj: &mut Project, i: usize, line: u64, pos: P, a: &Args) -> Res
     cd.id = prj.new_id();
     let id = cd.id;
     prj.pages[i].conn_defs.push(cd);
-    let changed = conndef::apply(prj, &open, i, id);
+    let changed = conndef::apply(prj, &open, i, id, false);
     Ok(json!({ "id": id, "wires_changed": changed }))
 }
 
