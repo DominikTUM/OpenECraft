@@ -1077,7 +1077,7 @@ pub enum Object {
     Cable(String),
     /// Part number.
     Part(String),
-    /// An object of an analysis (a net, a PLC channel, a hose): its kind and its index among the rows of one
+    /// An object of an analysis (a net, a PLC channel, a hose, a PCT loop): its kind and its index among the rows of one
     /// report run. Valid only within that run, never stored.
     Derived(DerivedKind, u32),
 }
@@ -1089,6 +1089,7 @@ pub enum DerivedKind {
     PlcChannel,
     Hose,
     Tubing,
+    Loop,
 }
 
 impl DerivedKind {
@@ -1099,6 +1100,7 @@ impl DerivedKind {
             DerivedKind::PlcChannel => "plc",
             DerivedKind::Hose => "hose",
             DerivedKind::Tubing => "tubing",
+            DerivedKind::Loop => "loop",
         }
     }
 
@@ -1116,6 +1118,7 @@ impl DerivedKind {
                 "fitting_to", "pressure", "bends",
             ],
             DerivedKind::Tubing => &["type", "kind", "size", "medium", "medium_code", "part", "pieces", "length", "bends", "fittings"],
+            DerivedKind::Loop => &["name", "description", "functions", "variable", "range", "devices", "status", "status_code", "variable_code", "defined", "missing"],
         }
     }
 
@@ -1149,6 +1152,7 @@ impl Object {
             Object::Derived(DerivedKind::PlcChannel, i) => tr_fmt!("PLC channel {}", i + 1),
             Object::Derived(DerivedKind::Hose, i) => tr_fmt!("Hose {}", i + 1),
             Object::Derived(DerivedKind::Tubing, i) => tr_fmt!("Tubing {}", i + 1),
+            Object::Derived(DerivedKind::Loop, i) => tr_fmt!("PCT loop {}", i + 1),
         }
     }
 

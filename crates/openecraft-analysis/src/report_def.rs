@@ -7,10 +7,12 @@ use openecraft_core::ext::{Report, ReportSteps};
 use openecraft_core::fluid;
 use openecraft_core::format_lang::{find_function, Value};
 use openecraft_core::forms::{Aggregate, ReportColumn, ReportDef, ReportRoot};
+use openecraft_core::index::Index;
 use openecraft_core::model::{natural_cmp, Project};
 use openecraft_core::netlist::Netlist;
 use openecraft_core::params::Text;
 use openecraft_core::plc_hw;
+use openecraft_core::process;
 use openecraft_core::properties::{device_place, find_symbol, keep_device_symbols, DerivedKind, Object};
 use openecraft_core::schema::path::Node;
 use openecraft_core::table::Table;
@@ -344,6 +346,7 @@ impl DerivedRows {
             DerivedKind::PlcChannel => Self::plc(prj, &an.netlist),
             DerivedKind::Hose => Self::hoses(prj, &an.open),
             DerivedKind::Tubing => Self::tubing(prj, &an.open),
+            DerivedKind::Loop => Self::loops(prj, &an.index),
         })
     }
 
@@ -473,6 +476,34 @@ impl DerivedRows {
             .collect();
         Self::new(DerivedKind::Tubing, rows)
     }
+
+    /// The PCT loops in the order of the PCT loop list, each leading to its first instrument: its cells there, the
+    /// status and the function letter of the measured variable that are the same in every language, whether it is planned
+    /// and not only found in the P&ID, and its devices that are not in the schematic yet.
+    fn loops(prj: &Project, idx: &Index) -> Self {
+        let rows = process::loops(prj, idx)
+            .iter()
+            .map(|l| {
+                let [name, description, _, variable, range, _, status] = crate::reports::pct_loop_cells(l);
+                let letter: String = l.functions.first().and_then(|f| f.chars().next()).into_iter().collect();
+                let values = vec![
+                    text_value(&name),
+                    text_value(&description),
+                    list_value(&l.functions),
+                    text_value(&variable),
+                    text_value(&range),
+                    list_value(&l.devices),
+                    text_value(&status),
+                    text_value(l.status.code()),
+                    text_value(&letter),
+                    Value::Bool(l.defined),
+                    list_value(&l.missing),
+                ];
+                (values, l.target)
+            })
+            .collect();
+        Self::new(DerivedKind::Loop, rows)
+    }
 }
 
 /// A stored `f32` in `unit` of `group` as a quantity with the digits it shows (`100.3`, not the `100.30000305` an `f64`
@@ -489,6 +520,15 @@ fn text_value(text: &str) -> Value {
         Value::Empty
     } else {
         Value::Text(text.to_string())
+    }
+}
+
+/// Texts as a list, shown with commas between them; empty without any.
+fn list_value(texts: &[String]) -> Value {
+    if texts.is_empty() {
+        Value::Empty
+    } else {
+        Value::List(texts.iter().map(|t| text_value(t)).collect())
     }
 }
 
