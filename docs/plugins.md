@@ -315,7 +315,10 @@ cannot change it.
 
 Parameter kinds: `str`, `int`, `num`, `bool`, `ids` (list of item ids), `points`
 (list of `[x, y]` in mm), `object` (JSON object), `list` (JSON array; a host before it
-does not know it). `required` defaults to `true`.
+does not know it). `required` defaults to `true`. A parameter may also declare
+`values` (the fixed set a text may take), `minimum` and `maximum` (of a number)
+and a `default`; the host checks them and shows them in the JSON Schema of the
+tool (`enum`, `minimum`, `maximum`, `default`).
 
 A device model of `device_models` is data: the `symbols` (keys) it stands for, the
 `kind` of function as in the parts (`Coil`, `Signal`, `No`, …), the `drive` (`none`,
