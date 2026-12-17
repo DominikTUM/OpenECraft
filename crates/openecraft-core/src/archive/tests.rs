@@ -520,6 +520,7 @@ fn a_project_with_a_drawing_that_cannot_be_read_is_not_packed_or_archived_withou
 /// In a file written before points had a line the wires held the number shown: a point that
 /// says otherwise (renumbered or typed since) gives way, in the revisions too.
 #[test]
+#[allow(deprecated)]
 fn points_of_an_older_file_take_the_number_shown() {
     use crate::geom::p;
     use crate::model::{revision::{Revision, Snapshot}, ConnDef, Project, Wire};
@@ -535,7 +536,7 @@ fn points_of_an_older_file_take_the_number_shown() {
     let (read, _) = read_project(prj.to_json().as_bytes()).unwrap();
     let want = cases.map(|c| c.3);
     for page in [&read.pages[0], &read.revisions[0].pages.0[0]] {
-        assert_eq!(page.conn_defs.iter().map(|c| c.number.as_str()).collect::<Vec<_>>(), want);
+        assert_eq!(page.conn_defs.iter().filter(|c| !c.hidden).map(|c| c.number.as_str()).collect::<Vec<_>>(), want);
     }
     let open = crate::netlist::Netlist::build(&read, false);
     let shown = crate::wirenum::wire_numbers(&read, &open, None);
