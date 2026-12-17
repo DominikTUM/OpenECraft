@@ -2,13 +2,14 @@
 //! a [`ReportDef`] gives the same [`Table`] as a report function.
 
 use openecraft_core::analysis::Analysis;
-use openecraft_core::block_format::{check_def_with, describe, evaluate_text, SetSizes};
+use openecraft_core::block_format::{check_def_with, describe, elements, evaluate_at, evaluate_text, parse, SetSizes};
 use openecraft_core::ext::{Report, ReportSteps};
 use openecraft_core::format_lang::{find_function, Value};
 use openecraft_core::forms::{Aggregate, ReportColumn, ReportDef, ReportRoot};
 use openecraft_core::model::{natural_cmp, Project};
 use openecraft_core::params::Text;
-use openecraft_core::properties::{device_place, keep_device_symbols, Object, PropDef};
+use openecraft_core::properties::{device_place, find_symbol, keep_device_symbols, Object, PropDef};
+use openecraft_core::schema::path::Node;
 use openecraft_core::table::Table;
 use openecraft_core::units::UnitGroup;
 use openecraft_i18n::{tr_const, tr_fmt};
@@ -60,6 +61,9 @@ fn error_table(error: String) -> Table {
 /// The page index and item a row jumps to.
 type Target = Option<(usize, u64)>;
 
+/// What a row is evaluated at: an object, or an element of its set `ReportDef::each`.
+type At = (Object, Option<Node>);
+
 /// The table of a report definition after its code step (`ReportDef::code`), one of `steps`.
 pub fn run_with(prj: &Project, an: &Analysis, def: &ReportDef, steps: &ReportSteps) -> Result<Table, String> {
     let table = run(prj, def)?;
@@ -100,34 +104,51 @@ pub fn run(prj: &Project, def: &ReportDef) -> Result<Table, String> {
     if let Some(name) = def.unknown() {
         return Err(tr_fmt!("The report definition uses {}, which this version of OpenECraft does not know: it may need a newer version", name));
     }
-    for f in def.formats().filter(|f| !f.trim().is_empty()) {
+    for (i, f) in def.formats().enumerate().filter(|(_, f)| !f.trim().is_empty()) {
+        parse(f).map_err(|e| describe(f, &e))?;
         let of_root = PropDef { class: def.root.class(), ..PropDef::default() };
-        if let Some(error) = check_def_with(prj, &of_root, f, &SetSizes::default()).errors.into_iter().next() {
+        if let Some(error) = check_def_with(prj, &of_root, &def.at_object(i, f).0, &SetSizes::default()).errors.into_iter().next() {
             return Err(error);
         }
     }
     let _kept = keep_device_symbols(prj);
-    let eval = |obj: &Object, text: &str| -> Value {
-        match evaluate_text(prj, obj, text) {
+    let eval = |(obj, element): &At, text: &str| -> Value {
+        let found = match element {
+            None => evaluate_text(prj, obj, text),
+            Some(element) => evaluate_at(prj, obj, element, text),
+        };
+        match found {
             Ok(c) => c.value,
             Err(e) => Value::Error(describe(text, &e)),
         }
     };
-    let mut rows = objects(prj, &def.root)
-        .into_iter()
-        .filter(|(obj, _)| def.filter.trim().is_empty() || eval(obj, &def.filter).truth())
-        .map(|(obj, target)| {
-            let keys = def.sorts.iter().map(|s| eval(&obj, &s.format)).collect();
-            (obj, target, keys)
-        })
-        .collect::<Vec<(Object, Option<(usize, u64)>, Vec<Value>)>>();
+    let each = def.each.trim();
+    let mut rows: Vec<(At, Target, Vec<Value>)> = Vec::new();
+    for (obj, target) in objects(prj, &def.root) {
+        let whole = (obj, None);
+        if !def.filter.trim().is_empty() && !eval(&whole, &def.filter).truth() {
+            continue;
+        }
+        let ats: Vec<(At, Target)> = if each.is_empty() {
+            vec![(whole, target)]
+        } else {
+            let obj = whole.0;
+            // A set that fails is said: without its rows the report would look complete.
+            let found = elements(prj, &obj, each).map_err(|e| format!("{}: {e}", obj.title(prj)))?;
+            found.into_iter().map(|n| (element_place(prj, &n).or(target), n)).map(|(target, n)| ((obj.clone(), Some(n)), target)).collect()
+        };
+        for (at, target) in ats {
+            let keys = def.sorts.iter().map(|s| eval(&at, &s.format)).collect();
+            rows.push((at, target, keys));
+        }
+    }
     let by_value: Vec<bool> = (0..def.sorts.len()).map(|i| all_amounts(rows.iter().map(|r| &r.2[i]))).collect();
     rows.sort_by(|a, b| {
         let keys = def.sorts.iter().zip(&by_value).zip(a.2.iter().zip(&b.2));
         keys.map(|((s, by), (x, y))| if s.descending { compare(y, x, *by) } else { compare(x, y, *by) }).find(|o| o.is_ne()).unwrap_or(Ordering::Equal)
     });
     // Each row of the table: its target and the objects it stands for.
-    let mut groups: Vec<(Target, Vec<&Object>)> = Vec::new();
+    let mut groups: Vec<(Target, Vec<&At>)> = Vec::new();
     let mut by_key: HashMap<Vec<String>, usize> = HashMap::new();
     let levels: Vec<&String> = def.groups.iter().filter(|g| !g.trim().is_empty()).collect();
     for (obj, target, _) in &rows {
@@ -142,7 +163,7 @@ pub fn run(prj: &Project, def: &ReportDef) -> Result<Table, String> {
         });
         groups[i].1.push(obj);
     }
-    let cell = |c: &ReportColumn, objs: &[&Object], total: bool| -> String {
+    let cell = |c: &ReportColumn, objs: &[&At], total: bool| -> String {
         if c.aggregate == Some(Aggregate::Count) {
             return objs.len().to_string();
         }
@@ -165,7 +186,7 @@ pub fn run(prj: &Project, def: &ReportDef) -> Result<Table, String> {
     // A report without rows has nothing to add up.
     let total = def.total && !rows.is_empty();
     if total {
-        let all: Vec<&Object> = rows.iter().map(|r| &r.0).collect();
+        let all: Vec<&At> = rows.iter().map(|r| &r.0).collect();
         cells.push(def.columns.iter().map(|c| cell(c, &all, true)).collect());
         targets.push(None);
     }
@@ -222,6 +243,16 @@ fn key(v: &Value) -> String {
         Value::Quantity { si, group, .. } => format!("{group:?} {:.9e}", si + 0.0),
         Value::List(list) => list.iter().map(key).collect::<Vec<_>>().join(", "),
         other => other.text(),
+    }
+}
+
+/// The place a row about an element of a set jumps to, if it has one of its own.
+fn element_place(prj: &Project, element: &Node) -> Target {
+    match element {
+        Node::Pin { symbol: id, .. } | Node::Object(Object::Function(id)) => find_symbol(prj, *id).map(|(page, s)| (page, s.id)),
+        Node::Object(Object::Device(tag)) => device_place(prj, tag),
+        Node::Object(Object::Page(id)) => prj.pages.iter().position(|p| p.id == *id).map(|i| (i, 0)),
+        Node::Object(_) => None,
     }
 }
 

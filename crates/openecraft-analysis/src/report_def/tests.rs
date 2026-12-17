@@ -387,3 +387,96 @@ fn the_target_moves_with_its_row_and_a_group_leads_to_its_first_object() {
     let grouped = ReportDef { groups: vec!["page.description".into()], ..def };
     assert_eq!(run(&prj, &grouped).unwrap().targets, [Some((1, 0)), Some((0, 0)), None]);
 }
+
+#[test]
+fn each_gives_a_row_per_element_of_a_set_read_at_the_element_then_at_the_object() {
+    let prj = demo_project();
+    let def = ReportDef {
+        root: ReportRoot::Device,
+        each: "connection_points".into(),
+        columns: vec![col("Device", "tag", 1.0), col("Point", "name", 1.0), col("Number", "number", 1.0)],
+        ..ReportDef::default()
+    };
+    let t = run(&prj, &def).unwrap();
+    let mut expected = Vec::new();
+    for tag in prj.all_tags() {
+        let obj = Object::Device(tag.clone());
+        let names = match evaluate_text(&prj, &obj, "map(connection_points, name)").unwrap().value {
+            Value::List(v) => v.into_iter().map(|v| v.text()).collect::<Vec<_>>(),
+            v => vec![v.text()],
+        };
+        let numbers = match evaluate_text(&prj, &obj, "map(connection_points, number)").unwrap().value {
+            Value::List(v) => v.into_iter().map(|v| v.text()).collect::<Vec<_>>(),
+            v => vec![v.text()],
+        };
+        expected.extend(names.into_iter().zip(numbers).map(|(n, k)| vec![tag.clone(), n, k]));
+    }
+    assert!(expected.len() > prj.all_tags().len(), "devices have several connection points");
+    assert_eq!(t.rows, expected);
+    // A filter on the set, and a group over the elements with a count.
+    let pe = ReportDef { each: "connection_points[kind = \"PE\"]".into(), groups: vec!["tag".into()], columns: vec![col("Device", "tag", 1.0), ReportColumn { aggregate: Some(Aggregate::Count), ..col("PE", "name", 1.0) }], ..def.clone() };
+    let t = run(&prj, &pe).unwrap();
+    assert!(!t.rows.is_empty());
+    for row in &t.rows {
+        let n = evaluate_text(&prj, &Object::Device(row[0].clone()), "count(connection_points[kind = \"PE\"])").unwrap().value.text();
+        assert_eq!(row[1], n, "{}", row[0]);
+    }
+    assert!(run(&prj, &ReportDef { each: "connection_points[".into(), ..def }).is_err(), "a set that does not parse is refused");
+}
+
+#[test]
+fn a_row_of_an_element_leads_to_its_symbol_and_shows_its_property_before_that_of_the_object() {
+    let prj = demo_project();
+    let each = |each: &str, columns| ReportDef { root: ReportRoot::Device, each: each.into(), columns, ..ReportDef::default() };
+    let t = run(&prj, &each("device_functions", vec![col("Device", "device.tag", 1.0), col("Text", "function_text", 1.0)])).unwrap();
+    let mut seen = HashSet::new();
+    for (row, target) in t.rows.iter().zip(&t.targets) {
+        let (page, id) = target.expect("a place");
+        let s = prj.pages[page].symbols.iter().find(|s| s.id == id).expect("a symbol");
+        assert_eq!((&row[0], &row[1]), (&s.tag, &s.function_text));
+        assert!(seen.insert(id), "a row per function");
+    }
+    let points = run(&prj, &each("connection_points", vec![col("Device", "tag", 1.0)])).unwrap();
+    assert!(!points.rows.is_empty());
+    for (row, target) in points.rows.iter().zip(&points.targets) {
+        let (page, id) = target.expect("a place");
+        assert!(prj.pages[page].symbols.iter().any(|s| s.id == id && s.tag == row[0]));
+    }
+}
+
+#[test]
+fn names_are_checked_at_the_elements_and_a_set_that_fails_is_said() {
+    let prj = demo_project();
+    let def = |root, each: &str, format: &str| ReportDef { root, each: each.into(), columns: vec![col("Value", format, 1.0)], ..ReportDef::default() };
+    assert!(run(&prj, &def(ReportRoot::Device, "connection_points", "number")).is_ok());
+    assert!(run(&prj, &def(ReportRoot::Device, "connection_points", "number -- of the point")).is_ok());
+    assert!(run(&prj, &def(ReportRoot::Device, "", "number")).is_err(), "no property of a device");
+    assert!(run(&prj, &def(ReportRoot::Device, "connection_points", "nubmer")).is_err());
+    assert!(run(&prj, &def(ReportRoot::Device, "connection_points[knid = 1]", "number")).is_err());
+    assert!(run(&prj, &def(ReportRoot::Device, "device.tag", "device.tag")).is_err(), "a property is no set");
+    assert!(run(&prj, &def(ReportRoot::Page, "connection_points", "page.name")).is_err(), "a page has no connection points");
+    let none = run(&prj, &def(ReportRoot::Device, "connection_points[number > 1000]", "number")).unwrap();
+    assert!(none.rows.is_empty(), "no row for an empty set");
+}
+
+#[test]
+fn a_set_of_thousands_of_elements_has_a_row_for_each() {
+    let mut prj = demo_project();
+    let points = |s: &openecraft_core::model::SymbolInst| prj.symbol(&s.sym).map_or(0, |d| d.pins.iter().filter(|p| !p.internal).count());
+    let s = prj.pages.iter().flat_map(|p| &p.symbols).find(|s| !s.tag.is_empty() && points(s) == 2).expect("a function of two points").clone();
+    let tag = "-X999".to_string();
+    for _ in 0..1500 {
+        let copy = openecraft_core::model::SymbolInst { id: prj.new_id(), sym: s.sym.clone(), tag: tag.clone(), ..Default::default() };
+        prj.pages[0].symbols.push(copy);
+    }
+    let def = ReportDef {
+        root: ReportRoot::Device,
+        filter: "device.tag = \"-X999\"".into(),
+        each: "connection_points".into(),
+        columns: vec![col("Point", "device.tag & \":\" & number & \" \" & kind & \" \" & page.name", 1.0)],
+        ..ReportDef::default()
+    };
+    let t = run(&prj, &def).unwrap();
+    assert_eq!(t.rows.len(), 3000);
+    assert!(t.rows.iter().all(|r| r[0].starts_with("-X999:")), "{:?}", t.rows[0]);
+}
