@@ -1069,6 +1069,117 @@ fn wire_markers_are_found_in_every_language_with_their_text_as_printed_and_a_row
     }
 }
 
+/// The connection list as a definition over the connections of the analysis.
+fn connection_list() -> ReportDef {
+    ReportDef {
+        name: "connection_list".into(),
+        root: ReportRoot::Connection,
+        columns: vec![
+            col("Wire no.", "number", 0.8),
+            col("Potential", "potential", 1.0),
+            col("From", "from", 1.6),
+            col("To", "to", 1.6),
+            col("Page", "page", 0.8),
+            col("Colour", "color", 0.8),
+            col("Cross-section", "cross_section", 1.0),
+            col("Cable", "cable", 1.0),
+            col("Core", "core", 0.6),
+            col("Wire type", "wire_type", 1.0),
+        ],
+        ..ReportDef::default()
+    }
+}
+
+#[test]
+fn the_connection_list_runs_from_a_definition_equal_to_its_function() {
+    assert!(assert_same(&connection_list(), ReportKind::ConnectionList) > 0, "some project has connections");
+}
+
+#[test]
+fn a_connection_root_runs_alone_as_with_its_analysis_and_refuses_unknown_names() {
+    let prj = demo_project();
+    let an = Analysis::build(&prj);
+    let def = ReportDef { columns: vec![col("Key", "connection.key", 1.0), col("From", "from_device", 1.0), col("To", "to_device", 1.0)], ..connection_list() };
+    let alone = run_alone(&prj, &def).unwrap();
+    assert!(!alone.rows.is_empty());
+    assert_eq!(alone.rows, run(&prj, &an, &def).unwrap().rows);
+    assert_eq!(alone.targets, table(&prj, &an, ReportKind::ConnectionList).targets, "a row leads to the symbol at its source end");
+    let rows = DerivedRows::of(&prj, &an, &ReportRoot::Connection).unwrap();
+    let read = |obj: &Object, text: &str| evaluate_text_in(&prj, Some(&rows), obj, text).unwrap().value;
+    let tag = |p: openecraft_core::netlist::PinRef| prj.pages[p.page].symbols[p.sym].tag.clone();
+    let i = an.connections.iter().position(|c| !c.harness.is_empty() && tag(c.a) != tag(c.b)).unwrap();
+    let (c, at) = (&an.connections[i], Object::Derived(DerivedKind::Connection, i as u32));
+    assert_eq!((read(&at, "key").text(), read(&at, "potential").text()), (c.key.to_string(), c.net.clone()));
+    assert_eq!((read(&at, "from_device").text(), read(&at, "to_device").text(), read(&at, "harness").text()), (tag(c.a), tag(c.b), c.harness.clone()));
+    assert_eq!(read(&at, "to_page").text(), crate::reports::loc_str(&prj, c.b.page, prj.pages[c.b.page].symbols[c.b.sym].pos), "the place of the target end");
+    assert_eq!(read(&at, "connection.from"), read(&at, "from"));
+    assert!(!prj.info.name.is_empty());
+    assert_eq!(read(&at, "project.name").text(), prj.info.name, "the project is reached from every row");
+    assert!(matches!(read(&at, "nonsense"), Value::Error(_)), "an unknown name is refused");
+    assert!(matches!(read(&at, "marker.text"), Value::Error(_)), "a connection is no marker");
+    assert!(matches!(read(&Object::Derived(DerivedKind::Marker, 0), "from"), Value::Error(_)), "a marker is no connection");
+    let by_cable = ReportDef { filter: "cable".into(), groups: vec!["cable".into()], columns: vec![col("Cable", "cable", 1.0), ReportColumn { aggregate: Some(Aggregate::Count), ..col("Cores", "core", 0.5) }], ..def.clone() };
+    let cables = run(&prj, &an, &by_cable).unwrap();
+    assert_eq!(cables.rows.iter().map(|r| r[1].parse::<usize>().unwrap()).sum::<usize>(), an.connections.iter().filter(|c| !c.cable.is_empty()).count());
+    let with = |root: ReportRoot, format: &str| check(&prj, &ReportDef { root, columns: vec![col("X", format, 1.0)], ..def.clone() });
+    for name in DerivedKind::Connection.names() {
+        assert!(with(ReportRoot::Connection, name).is_ok() && with(ReportRoot::Connection, &format!("connection.{name}")).is_ok(), "{name}");
+    }
+    assert!(with(ReportRoot::Connection, "nonsense").is_err() && with(ReportRoot::Connection, "marker.text").is_err());
+    assert!(with(ReportRoot::Marker, "from").is_err() && with(ReportRoot::Device, "connection.key").is_err());
+}
+
+#[test]
+fn connections_of_one_key_read_their_own_rows() {
+    use openecraft_core::geom::p;
+    use openecraft_core::model::{Cable, SymbolInst, Wire};
+    use openecraft_core::symlib::{UserPin, UserSymbol};
+    let mut prj = Project::default();
+    prj.symbols.push(UserSymbol { key: "user:point".into(), pins: vec![UserPin::default()], ..Default::default() });
+    for (id, x) in [(1, -10.0), (2, 50.0)] {
+        prj.pages[0].symbols.push(SymbolInst { id, sym: "user:point".into(), tag: format!("-A{id}"), pos: p(x, 0.0), ..Default::default() });
+    }
+    // Two cores of -W1 side by side between -A1 and -A2.
+    let wires = [
+        (8, p(-10.0, 0.0), p(0.0, 0.0), ""),
+        (9, p(40.0, 0.0), p(50.0, 0.0), ""),
+        (10, p(0.0, 0.0), p(40.0, 0.0), "OG"),
+        (11, p(0.0, 0.0), p(0.0, 20.0), ""),
+        (12, p(0.0, 20.0), p(40.0, 20.0), "WH"),
+        (13, p(40.0, 20.0), p(40.0, 0.0), ""),
+    ];
+    for (id, a, b, core) in wires {
+        let cable = if core.is_empty() { String::new() } else { "-W1".to_string() };
+        prj.pages[0].wires.push(Wire { id, a, b, explicit_junctions: Some(true), cable, core: core.into(), color: core.into(), ..Default::default() });
+    }
+    prj.cables.push(Cable { id: 90, tag: "-W1".into(), cores: "OG WH".into(), ..Default::default() });
+    let an = Analysis::build(&prj);
+    let def = ReportDef {
+        filter: "route_traced".into(),
+        sorts: vec![ReportSort { format: "core".into(), descending: false }],
+        columns: ["key", "connection.core", "color", "route_traced"].map(|f| col("X", f, 1.0)).to_vec(),
+        ..connection_list()
+    };
+    assert_eq!(run(&prj, &an, &def).unwrap().rows, [["1:0-2:0", "OG", "OG", "true"], ["1:0-2:0", "WH", "WH", "true"]]);
+}
+
+#[test]
+fn the_data_of_a_connection_is_shown_as_typed_and_says_whether_it_is_drawn() {
+    let prj = demo_project();
+    let mut an = Analysis::build(&prj);
+    let values = ["007", "1.20", "2,5 mm²", "true", "1/4\"", "", "1e3"];
+    for (i, c) in Arc::make_mut(&mut an.connections).iter_mut().enumerate() {
+        let v = |k: usize| values[(i + k) % values.len()].to_string();
+        (c.number, c.cross_section, c.core, c.wire_type, c.color, c.route_traced) = (v(0), v(1), v(2), v(3), v(4), i % 2 == 0);
+    }
+    assert!(an.connections.len() > values.len());
+    let (new, old) = (run(&prj, &an, &connection_list()).unwrap(), table(&prj, &an, ReportKind::ConnectionList));
+    assert_eq!((new.rows, new.targets), (old.rows, old.targets));
+    let drawn = ReportDef { filter: "route_traced".into(), columns: vec![col("Key", "key", 1.0)], ..connection_list() };
+    let keys: Vec<String> = an.connections.iter().step_by(2).map(|c| c.key.to_string()).collect();
+    assert_eq!(run(&prj, &an, &drawn).unwrap().rows.concat(), keys);
+}
+
 #[test]
 fn every_definition_without_a_code_step_declares_its_reads() {
     let mut prj = demo_project();

@@ -1078,9 +1078,10 @@ pub enum Object {
     /// Part number.
     Part(String),
     /// A point-to-point connection, a lookup key like `Function`: its properties come
-    /// from the analysis, so it has none here yet.
+    /// from the analysis, where a report over the connections reads them
+    /// ([`DerivedKind::Connection`]).
     Connection(crate::model::connection::ConnectionKey),
-    /// An object of an analysis (a net, a PLC channel, a hose, a PCT loop, a marker): its kind and its index among the rows of one
+    /// An object of an analysis (a net, a PLC channel, a hose, a PCT loop, a marker, a connection): its kind and its index among the rows of one
     /// report run. Valid only within that run, never stored.
     Derived(DerivedKind, u32),
 }
@@ -1094,6 +1095,8 @@ pub enum DerivedKind {
     Tubing,
     Loop,
     Marker,
+    /// A connection, by its place in the list: several can have one key.
+    Connection,
 }
 
 impl DerivedKind {
@@ -1106,6 +1109,7 @@ impl DerivedKind {
             DerivedKind::Tubing => "tubing",
             DerivedKind::Loop => "loop",
             DerivedKind::Marker => "marker",
+            DerivedKind::Connection => "connection",
         }
     }
 
@@ -1125,6 +1129,10 @@ impl DerivedKind {
             DerivedKind::Tubing => &["type", "kind", "size", "medium", "medium_code", "part", "pieces", "length", "length_text", "bends", "fittings"],
             DerivedKind::Loop => &["name", "description", "functions", "variable", "range", "devices", "status", "status_code", "variable_code", "defined", "missing"],
             DerivedKind::Marker => &["material", "category", "category_code", "text", "count", "enclosure", "group"],
+            DerivedKind::Connection => &[
+                "number", "potential", "from", "to", "page", "color", "cross_section", "cable", "core", "wire_type", "key", "from_device", "to_device", "to_page",
+                "harness", "route_traced",
+            ],
         }
     }
 
@@ -1161,6 +1169,7 @@ impl Object {
             Object::Derived(DerivedKind::Tubing, i) => tr_fmt!("Tubing {}", i + 1),
             Object::Derived(DerivedKind::Loop, i) => tr_fmt!("PCT loop {}", i + 1),
             Object::Derived(DerivedKind::Marker, i) => tr_fmt!("Marker {}", i + 1),
+            Object::Derived(DerivedKind::Connection, i) => tr_fmt!("Connection {}", i + 1),
         }
     }
 
