@@ -4643,14 +4643,11 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 ○ Circle	○ Kreis	○ Cercle	○ Círculo
 ☐ Rect	☐ Rechteck	☐ Rect.	☐ Rect.
 ⚠ Conflicts: changed in the project and in the other system since the last export; checked conflicts are overwritten	⚠ Konflikte: seit dem letzten Export im Projekt und im anderen System geändert; ausgewählte Konflikte werden überschrieben	⚠ Conflits : modifiés dans le projet et dans l'autre système depuis le dernier export ; les conflits cochés sont écrasés	⚠ Conflictos: cambiados en el proyecto y en el otro sistema desde la última exportación; los conflictos marcados se sobrescriben
-⚠ Problem	⚠ Problem	⚠ Problème	⚠ Problema
 ⚠ conflict	⚠ Konflikt	⚠ conflit	⚠ conflicto
 ✔ All items are mounted.	✔ Alle Teile sind montiert.	✔ Tous les éléments sont montés.	✔ Todos los elementos están montados.
 ✔ All wires are wired.	✔ Alle Drähte sind verdrahtet.	✔ Tous les fils sont câblés.	✔ Todos los cables están cableados.
-✔ Mounted	✔ Montiert	✔ Monté	✔ Montado
 ✔ No problems found.	✔ Keine Probleme gefunden.	✔ Aucun problème trouvé.	✔ No se encontraron problemas.
 ✔ The project data is consistent.	✔ Die Projektdaten sind konsistent.	✔ Les données du projet sont cohérentes.	✔ Los datos del proyecto son coherentes.
-✔ Wired	✔ Verdrahtet	✔ Câblé	✔ Cableado
 ➕ Default value	➕ Vorgabewert	➕ Valeur par défaut	➕ Valor predeterminado
 ➕ Image	➕ Bild	➕ Image	➕ Imagen
 ➕ Insert (click into the page)	➕ Einfügen (in die Seite klicken)	➕ Insérer (cliquer dans la page)	➕ Insertar (clic en la página)
