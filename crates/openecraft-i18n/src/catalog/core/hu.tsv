@@ -865,6 +865,7 @@ Hose	Tömlő
 Hose configuration	Tömlőkonfiguráció
 Hose defaults	Tömlő-alapértékek
 Hose list	Tömlőlista
+Hose {}	{}. tömlő
 Hose {} – {} without length	{} – {} tömlő hossz nélkül
 Hose {} – {}: length {} m shorter than the routed {} m	{} – {} tömlő: a(z) {} m hossz rövidebb a fektetett {} m-nél
 Hose {}: different media on its wires ({})	{} tömlő: különböző közegek a vezetékein ({})
@@ -872,6 +873,7 @@ Hose {}: different nominal sizes on its wires ({})	{} tömlő: különböző né
 Hose {}: length {} m shorter than its 3D route of {} m	{} tömlő: a(z) {} m hossz rövidebb a(z) {} m-es 3D nyomvonalánál
 Hose {}: pressure line {} connected to return / exhaust {}	{} tömlő: a(z) {} nyomóvezeték a(z) {} visszafolyóval / kipufogóval van összekötve
 Hose {}: rated for {} bar, operating pressure {} bar	{} tömlő: {} bar névleges nyomásra méretezve, üzemi nyomás {} bar
+Hoses	Tömlők
 Hour	Óra
 Hour meter	Üzemóra-számláló
 House connection box	Csatlakozószekrény
@@ -2338,7 +2340,9 @@ Tripping characteristic	Kioldási jelleggörbe
 Trunking	Kábelcsatorna
 Tube	Cső
 Tubes	Csövek
+Tubing	Csövek
 Tubing / piping list	Cső- / tömlőanyag-lista
+Tubing {}	{}. cső
 Turned once (quarter landing)	Egyszer forduló (negyedpihenő)
 Turned twice (two quarter landings)	Kétszer forduló (két negyedpihenő)
 Twin ferrule	Iker érvéghüvely

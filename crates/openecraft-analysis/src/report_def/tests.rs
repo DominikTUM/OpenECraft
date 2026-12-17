@@ -30,6 +30,11 @@ fn table_of_contents() -> ReportDef {
 /// in German (headers as shown, so that one the catalog would translate is translated);
 /// returns the number of rows they have in all.
 fn assert_same(def: &ReportDef, kind: ReportKind) -> usize {
+    assert_same_with(def, kind, |t| t)
+}
+
+/// [`assert_same`] against the table of the report function as `old` leaves it.
+fn assert_same_with(def: &ReportDef, kind: ReportKind, old: impl Fn(Table) -> Table) -> usize {
     use openecraft_core::params::text;
     use openecraft_i18n::{with_lang, Lang};
     let projects: Vec<(&str, Project, Analysis)> = std::iter::once(("demo", demo_project())).chain(EXAMPLES.iter().map(|e| (e.key, (e.build)()))).map(|(n, p)| {
@@ -40,7 +45,7 @@ fn assert_same(def: &ReportDef, kind: ReportKind) -> usize {
     for lang in [Lang::En, Lang::De] {
         with_lang(lang, || {
             for (name, prj, an) in &projects {
-                let old = table(prj, an, kind);
+                let old = old(table(prj, an, kind));
                 let new = run(prj, an, def).unwrap();
                 let shown = |t: &Table| t.headers.iter().map(|h| text(h).to_string()).collect::<Vec<_>>();
                 assert_eq!(shown(&new), shown(&old), "{name} {lang:?}: headers");
@@ -731,4 +736,143 @@ fn an_unconnected_plc_channel_is_a_row_and_one_on_a_page_outside_the_analysis_is
     prj.page_types.push(PageType { key: "draft".into(), base: "schematic".into(), ..Default::default() });
     prj.pages.last_mut().unwrap().type_key = "draft".into();
     assert_eq!(rows(&prj), 0, "its page is not analysed");
+}
+
+/// The hose list as a definition over the hoses of the analysis, without its total.
+fn hose_list() -> ReportDef {
+    ReportDef {
+        name: "hose_list".into(),
+        root: ReportRoot::Hose,
+        columns: vec![
+            col("Hose no.", "number", 0.7),
+            col("From", "from", 1.4),
+            col("To", "to", 1.4),
+            col("Medium", "medium", 1.1),
+            col("Nominal size", "size", 0.8),
+            col("Colour", "color", 0.6),
+            col("Length (m)", "if(length, format(value_of(length), \"0.00\"), \"–\")", 0.7),
+            col("Page", "page", 0.6),
+        ],
+        ..ReportDef::default()
+    }
+}
+
+/// The hose list without its total row (`Total` in the colour column, the sum in the length
+/// column), which a definition writes in its own way: as the sum of its length column.
+fn without_total(mut t: Table) -> Table {
+    if t.targets.last() == Some(&None) {
+        t.rows.pop();
+        t.targets.pop();
+    }
+    t
+}
+
+#[test]
+fn the_hose_list_runs_from_a_definition_equal_to_its_function() {
+    assert!(assert_same_with(&hose_list(), ReportKind::HoseList, without_total) > 0, "some project has a hose");
+}
+
+#[test]
+fn the_total_of_a_hose_definition_is_the_total_of_the_hose_list() {
+    let def = ReportDef { columns: vec![ReportColumn { aggregate: Some(Aggregate::Sum), ..col("Length (m)", "length", 1.0) }], total: true, ..hose_list() };
+    let mut totals = 0;
+    for prj in std::iter::once(demo_project()).chain(EXAMPLES.iter().map(|e| (e.build)())) {
+        let an = Analysis::build(&prj);
+        let old = table(&prj, &an, ReportKind::HoseList);
+        let Some(last) = old.rows.last().filter(|_| old.targets.last() == Some(&None)) else { continue };
+        let new = run(&prj, &an, &def).unwrap();
+        let sum: f64 = new.rows.last().unwrap()[0].strip_suffix(" m").expect("a length in metres").parse().unwrap();
+        assert!((sum - last[6].parse::<f64>().unwrap()).abs() < 0.006, "{sum} against {}", last[6]);
+        totals += 1;
+    }
+    assert!(totals > 0, "some project has hoses with lengths");
+}
+
+/// The tubing list as a definition over its rows.
+fn tubing_list() -> ReportDef {
+    ReportDef {
+        name: "tubing_list".into(),
+        root: ReportRoot::Tubing,
+        columns: vec![
+            col("Type", "type", 0.6),
+            col("Nominal size", "size", 0.7),
+            col("Medium", "medium", 1.0),
+            col("Part", "part", 1.1),
+            col("Pieces", "pieces", 0.5),
+            col("Total length (m)", "if(length, format(value_of(length), \"0.00\"), \"–\")", 0.8),
+            col("Bends", "bends", 0.5),
+            col("Fittings", "fittings", 2.2),
+        ],
+        ..ReportDef::default()
+    }
+}
+
+#[test]
+fn the_tubing_list_runs_from_a_definition_equal_to_its_function() {
+    assert!(assert_same(&tubing_list(), ReportKind::TubingList) > 0, "some project has tubing");
+}
+
+#[test]
+fn a_hose_root_runs_alone_as_with_its_analysis_and_refuses_unknown_names() {
+    let prj = EXAMPLES.iter().map(|e| (e.build)()).find(|p| !openecraft_core::fluid::hoses(p, &Analysis::build(p).open).is_empty()).expect("an example with hoses");
+    let an = Analysis::build(&prj);
+    let def = ReportDef { columns: vec![col("Hose", "hose.number", 1.0), col("Page", "page", 1.0)], ..hose_list() };
+    let alone = run_alone(&prj, &def).unwrap();
+    assert!(!alone.rows.is_empty());
+    assert_eq!(alone.rows, run(&prj, &an, &def).unwrap().rows);
+    assert_eq!(alone.targets, without_total(table(&prj, &an, ReportKind::HoseList)).targets, "a row leads to the symbol at its first end");
+    let rows = DerivedRows::of(&prj, &an, &ReportRoot::Hose).unwrap();
+    let hose = Object::Derived(DerivedKind::Hose, 0);
+    let read = |obj: &Object, text: &str| evaluate_text_in(&prj, Some(&rows), obj, text).unwrap().value;
+    assert_eq!(read(&hose, "hose.number"), read(&hose, "number"));
+    assert!(!read(&hose, "page").text().is_empty(), "page is the hose's, not a page's");
+    assert!(["quantity", "empty"].contains(&read(&hose, "length").kind()));
+    assert!(matches!(read(&hose, "nonsense"), Value::Error(_)), "an unknown name is refused");
+    assert!(matches!(read(&hose, "plc.number"), Value::Error(_)), "a hose is no channel");
+    assert!(matches!(read(&Object::Derived(DerivedKind::Tubing, 0), "number"), Value::Error(_)), "a tubing row is no hose");
+    let tubing = DerivedRows::of(&prj, &an, &ReportRoot::Tubing).unwrap();
+    let row = Object::Derived(DerivedKind::Tubing, 0);
+    let pieces = evaluate_text_in(&prj, Some(&tubing), &row, "tubing.pieces").unwrap().value;
+    assert!(pieces.num().unwrap() >= 1.0, "{pieces:?}");
+    let with = |root: ReportRoot, format: &str| check(&prj, &ReportDef { root, columns: vec![col("X", format, 1.0)], ..def.clone() });
+    for root in [ReportRoot::Hose, ReportRoot::Tubing] {
+        let kind = root.derived().unwrap();
+        for name in kind.names() {
+            assert!(with(root.clone(), name).is_ok() && with(root.clone(), &format!("{}.{name}", kind.key())).is_ok(), "{root:?} {name}");
+        }
+        assert!(with(root.clone(), "nonsense").is_err() && with(root, "plc.number").is_err());
+    }
+    assert!(with(ReportRoot::Tubing, "number").is_err() && with(ReportRoot::Device, "hose.number").is_err());
+}
+
+#[test]
+fn the_data_of_a_hose_compares_as_quantities_and_the_same_in_every_language() {
+    use openecraft_core::fluid::{HoseConfig, LineType, Medium};
+    use openecraft_i18n::{with_lang, Lang};
+    assert_eq!(measured(100.3, UnitGroup::Length, "m").text(), "100.3 m");
+    assert_eq!((measured(0.0, UnitGroup::Length, "m"), measured(10.5, UnitGroup::Pressure, "bar").text()), (Value::Empty, "10.5 bar".to_string()));
+    let mut prj = openecraft_core::sample::example("pneumatic_press").unwrap();
+    prj.fluid.allowance = 100.0;
+    let an = Analysis::build(&prj);
+    let wires = an.open.nets.iter().find(|n| n.fluid && !n.mixed && n.pins.len() > 1 && !n.wires.is_empty()).expect("a hose").wires.clone();
+    let config = HoseConfig { line: LineType::Pipe, part: "P-8".into(), fitting_a: "FA".into(), fitting_b: "FB".into(), pressure: 10.5, ..Default::default() };
+    for (page, id) in wires {
+        let wire = prj.pages[page].wires.iter_mut().find(|w| w.id == id).unwrap();
+        (wire.medium, wire.length, wire.cross_section, wire.hose) = (Some(Medium::Vacuum), 100.3, "8 mm".into(), Some(config.clone()));
+    }
+    let an = Analysis::build(&prj);
+    let names = ["length", "cut_length", "size", "kind", "part", "fitting_from", "fitting_to", "pressure", "routed"];
+    let hose = ReportDef {
+        root: ReportRoot::Hose,
+        filter: "medium_code = \"vacuum\" and kind = \"pipe\" and length > 100 m and pressure >= 10 bar and size = 8 mm".into(),
+        columns: names.map(|n| col("X", n, 1.0)).to_vec(),
+        ..ReportDef::default()
+    };
+    let tubing = ReportDef { root: ReportRoot::Tubing, filter: "medium_code = \"vacuum\" and kind = \"pipe\" and length > 100 m".into(), columns: vec![col("X", "part", 1.0)], ..ReportDef::default() };
+    for lang in [Lang::En, Lang::De] {
+        let (hoses, rows) = with_lang(lang, || (run(&prj, &an, &hose).unwrap().rows, run(&prj, &an, &tubing).unwrap().rows));
+        assert!(!hoses.is_empty(), "{lang:?}");
+        assert!(hoses.iter().all(|r| *r == ["100.3 m", "100.5 m", "8 mm", "pipe", "P-8", "FA", "FB", "10.5 bar", "false"]), "{lang:?} {hoses:?}");
+        assert_eq!(rows, [["P-8"]], "{lang:?}");
+    }
 }

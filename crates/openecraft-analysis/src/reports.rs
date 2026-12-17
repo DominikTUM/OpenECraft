@@ -16,6 +16,8 @@ use openecraft_core::symbols::Func;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+pub(crate) use fluid_reports::tubing_cells;
+
 mod diagrams;
 mod electrical_reports;
 mod fluid_reports;
@@ -262,13 +264,8 @@ fn hose_list(prj: &Project, open: &Netlist) -> Table {
     ]);
     let mut total = 0.0;
     for h in openecraft_core::fluid::hoses(prj, open) {
-        let length = h.effective_length();
-        total += length;
-        let s = &prj.pages[h.a.page].symbols[h.a.sym];
-        t.push(
-            vec![h.number, h.from, h.to, h.medium.title().into(), h.size, h.color, openecraft_core::fluid::length_text(length), loc_str(prj, h.a.page, s.pos)],
-            Some((h.a.page, s.id)),
-        );
+        total += h.effective_length();
+        t.push(hose_cells(prj, &h).into(), Some((h.a.page, prj.pages[h.a.page].symbols[h.a.sym].id)));
     }
     if total > 0.0 {
         let mut last = vec![String::new(); 8];
@@ -277,6 +274,13 @@ fn hose_list(prj: &Project, open: &Netlist) -> Table {
         t.push(last, None);
     }
     t
+}
+
+/// The cells of a hose in the hose list, the first properties of a hose in a report definition.
+pub(crate) fn hose_cells(prj: &Project, h: &openecraft_core::fluid::Hose) -> [String; 8] {
+    let length = openecraft_core::fluid::length_text(h.effective_length());
+    let page = loc_str(prj, h.a.page, prj.pages[h.a.page].symbols[h.a.sym].pos);
+    [h.number.clone(), h.from.clone(), h.to.clone(), h.medium.title().into(), h.size.clone(), h.color.clone(), length, page]
 }
 
 /// Routing list: every routed wire, cable and tube with its ends, class, enclosures,

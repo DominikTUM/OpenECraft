@@ -865,6 +865,7 @@ Hose	Slange
 Hose configuration	Slangekonfiguration
 Hose defaults	Slangestandarder
 Hose list	Slangeliste
+Hose {}	Slange {}
 Hose {} – {} without length	Slange {} – {} uden længde
 Hose {} – {}: length {} m shorter than the routed {} m	Slange {} – {}: Længden {} m er kortere end de førte {} m
 Hose {}: different media on its wires ({})	Slange {}: forskellige medier på dens ledninger ({})
@@ -872,6 +873,7 @@ Hose {}: different nominal sizes on its wires ({})	Slange {}: forskellige nomine
 Hose {}: length {} m shorter than its 3D route of {} m	Slange {}: Længden {} m er kortere end dens 3D-føring på {} m
 Hose {}: pressure line {} connected to return / exhaust {}	Slange {}: Trykledningen {} er forbundet med retur / udluftning {}
 Hose {}: rated for {} bar, operating pressure {} bar	Slange {}: dimensioneret til {} bar, driftstryk {} bar
+Hoses	Slanger
 Hour	Time
 Hour meter	Timetæller
 House connection box	Stikledningsskab
@@ -2337,7 +2339,9 @@ Tripping characteristic	Udløsekarakteristik
 Trunking	Kabelkanal
 Tube	Rør (slange)
 Tubes	Slanger
+Tubing	Rør
 Tubing / piping list	Rør- / slangeliste
+Tubing {}	Rør {}
 Turned once (quarter landing)	Drejet én gang (kvartreposen)
 Turned twice (two quarter landings)	Drejet to gange (to kvartreposer)
 Twin ferrule	Dobbelt terminalrør

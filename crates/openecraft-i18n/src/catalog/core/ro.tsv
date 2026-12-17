@@ -865,6 +865,7 @@ Hose	Furtun
 Hose configuration	Configurație furtunuri
 Hose defaults	Valori implicite ale furtunurilor
 Hose list	Listă de furtunuri
+Hose {}	Furtunul {}
 Hose {} – {} without length	Furtunul {} – {} nu are lungime
 Hose {} – {}: length {} m shorter than the routed {} m	Furtunul {} – {}: lungimea de {} m este mai mică decât cei {} m pozați
 Hose {}: different media on its wires ({})	Furtunul {}: medii diferite pe conductoarele sale ({})
@@ -872,6 +873,7 @@ Hose {}: different nominal sizes on its wires ({})	Furtunul {}: diametre nominal
 Hose {}: length {} m shorter than its 3D route of {} m	Furtunul {}: lungimea de {} m este mai mică decât traseul său 3D de {} m
 Hose {}: pressure line {} connected to return / exhaust {}	Furtunul {}: conducta de presiune {} este conectată la returul / evacuarea {}
 Hose {}: rated for {} bar, operating pressure {} bar	Furtunul {}: dimensionat pentru {} bar, presiune de lucru {} bar
+Hoses	Furtunuri
 Hour	Oră
 Hour meter	Contor de ore de funcționare
 House connection box	Cutie de branșament
@@ -2338,7 +2340,9 @@ Tripping characteristic	Caracteristică de declanșare
 Trunking	Canal de cablu
 Tube	Tub
 Tubes	Tuburi
+Tubing	Tuburi
 Tubing / piping list	Listă de tuburi / conducte
+Tubing {}	Tubul {}
 Turned once (quarter landing)	Cu o întoarcere (podest de colț)
 Turned twice (two quarter landings)	Cu două întoarceri (două podeste de colț)
 Twin ferrule	Manșon dublu

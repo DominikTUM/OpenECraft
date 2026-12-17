@@ -1033,6 +1033,7 @@ Hose	Schlauch	Flexible	Manguera
 Hose configuration	Schlauchkonfiguration	Configuration des flexibles	Configuración de mangueras
 Hose defaults	Schlauchvorgaben	Valeurs par défaut des flexibles	Valores predeterminados de mangueras
 Hose list	Schlauchliste	Liste des flexibles	Lista de mangueras
+Hose {}	Schlauch {}	Flexible {}	Manguera {}
 Hose {} – {} without length	Schlauch {} – {} ohne Länge	Flexible {} – {} sans longueur	Manguera {} – {} sin longitud
 Hose {} – {}: length {} m shorter than the routed {} m	Schlauch {} – {}: Länge {} m kürzer als die verlegten {} m	Flexible {} – {} : longueur {} m inférieure aux {} m routés	Manguera {} – {}: longitud {} m menor que los {} m tendidos
 Hose {}: different media on its wires ({})	Schlauch {}: verschiedene Medien an seinen Verbindungen ({})	Flexible {} : fluides différents sur ses liaisons ({})	Manguera {}: medios diferentes en sus conexiones ({})
@@ -1040,6 +1041,7 @@ Hose {}: different nominal sizes on its wires ({})	Schlauch {}: verschiedene Nen
 Hose {}: length {} m shorter than its 3D route of {} m	Schlauch {}: Länge {} m kürzer als seine 3D-Verlegung von {} m	Tuyau {} : longueur {} m plus courte que son tracé 3D de {} m	Manguera {}: longitud {} m menor que su recorrido 3D de {} m
 Hose {}: pressure line {} connected to return / exhaust {}	Schlauch {}: Druckleitung {} mit Rücklauf / Entlüftung {} verbunden	Flexible {} : conduite de pression {} reliée au retour / à l'échappement {}	Manguera {}: línea de presión {} conectada al retorno / escape {}
 Hose {}: rated for {} bar, operating pressure {} bar	Schlauch {}: ausgelegt für {} bar, Betriebsdruck {} bar	Flexible {} : prévu pour {} bar, pression de service {} bar	Manguera {}: apta para {} bar, presión de servicio {} bar
+Hoses	Schläuche	Flexibles	Mangueras
 Hot water	Warmwasser	Eau chaude	Agua caliente
 Hour	Stunde	Heure	Hora
 Hour meter	Betriebsstundenzähler	Compteur horaire	Contador de horas
@@ -2786,7 +2788,9 @@ Tripping characteristic	Auslösecharakteristik	Courbe de déclenchement	Caracter
 Trunking	Kabelkanal	Goulotte	Canaleta
 Tube	Rohr (Schlauch)	Tube	Tubo flexible
 Tubes	Schläuche	Tuyaux	Tubos
+Tubing	Rohrmaterial	Tubes	Tubos
 Tubing / piping list	Rohr- / Schlauchmaterialliste	Liste des tubes / tuyauteries	Lista de tubos / tuberías
+Tubing {}	Rohrmaterial {}	Tube {}	Tubo {}
 Turned once (quarter landing)	Einmal gewinkelt (Viertelpodest)	Tournant une fois (palier d'angle)	Girada una vez (descansillo de esquina)
 Turned twice (two quarter landings)	Zweimal gewinkelt (zwei Viertelpodeste)	Tournant deux fois (deux paliers d'angle)	Girada dos veces (dos descansillos de esquina)
 Twin ferrule	Zwillingsaderendhülse	Embout double	Puntera doble

@@ -875,6 +875,7 @@ Hose	Wąż
 Hose configuration	Konfiguracja węży
 Hose defaults	Wartości domyślne węży
 Hose list	Lista węży
+Hose {}	Wąż {}
 Hose {} – {} without length	Wąż {} – {} bez długości
 Hose {} – {}: length {} m shorter than the routed {} m	Wąż {} – {}: długość {} m krótsza niż poprowadzone {} m
 Hose {}: different media on its wires ({})	Wąż {}: różne media na jego przewodach ({})
@@ -882,6 +883,7 @@ Hose {}: different nominal sizes on its wires ({})	Wąż {}: różne średnice n
 Hose {}: length {} m shorter than its 3D route of {} m	Wąż {}: długość {} m krótsza niż jego trasa 3D o długości {} m
 Hose {}: pressure line {} connected to return / exhaust {}	Wąż {}: przewód ciśnieniowy {} połączony z powrotem / odpowietrzeniem {}
 Hose {}: rated for {} bar, operating pressure {} bar	Wąż {}: przewidziany na {} bar, ciśnienie robocze {} bar
+Hoses	Węże
 Hour	Godzina
 Hour meter	Licznik godzin pracy
 House connection box	Złącze kablowe
@@ -2356,7 +2358,9 @@ Tripping characteristic	Charakterystyka wyzwalania
 Trunking	Kanał kablowy
 Tube	Przewód rurowy (wąż)
 Tubes	Węże
+Tubing	Rury
 Tubing / piping list	Lista rur / przewodów rurowych
+Tubing {}	Rura {}
 Turned once (quarter landing)	Zabiegowe raz (spocznik narożny)
 Turned twice (two quarter landings)	Zabiegowe dwa razy (dwa spoczniki narożne)
 Twin ferrule	Tulejka podwójna

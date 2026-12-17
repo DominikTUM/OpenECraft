@@ -865,6 +865,7 @@ Hose	Slang
 Hose configuration	Slangconfiguratie
 Hose defaults	Standaardwaarden voor slangen
 Hose list	Slangenlijst
+Hose {}	Slang {}
 Hose {} – {} without length	Slang {} – {} zonder lengte
 Hose {} – {}: length {} m shorter than the routed {} m	Slang {} – {}: lengte {} m korter dan de gerouteerde {} m
 Hose {}: different media on its wires ({})	Slang {}: verschillende media op de draden ervan ({})
@@ -872,6 +873,7 @@ Hose {}: different nominal sizes on its wires ({})	Slang {}: verschillende nomin
 Hose {}: length {} m shorter than its 3D route of {} m	Slang {}: lengte {} m korter dan de 3D-route van {} m
 Hose {}: pressure line {} connected to return / exhaust {}	Slang {}: drukleiding {} verbonden met retour / ontluchting {}
 Hose {}: rated for {} bar, operating pressure {} bar	Slang {}: geschikt voor {} bar, werkdruk {} bar
+Hoses	Slangen
 Hour	Uur
 Hour meter	Bedrijfsurenteller
 House connection box	Huisaansluitkast
@@ -2339,7 +2341,9 @@ Tripping characteristic	Uitschakelkarakteristiek
 Trunking	Kabelgoot
 Tube	Buis (flexibel)
 Tubes	Slangen
+Tubing	Buizen
 Tubing / piping list	Buis- / leidinglijst
+Tubing {}	Buis {}
 Turned once (quarter landing)	Eenmaal gedraaid (kwartbordes)
 Turned twice (two quarter landings)	Tweemaal gedraaid (twee kwartbordessen)
 Twin ferrule	Dubbele adereindhuls

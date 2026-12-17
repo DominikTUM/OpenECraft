@@ -865,6 +865,7 @@ Hose	Slang
 Hose configuration	Slangkonfiguration
 Hose defaults	Standardvärden för slangar
 Hose list	Slanglista
+Hose {}	Slang {}
 Hose {} – {} without length	Slang {} – {} utan längd
 Hose {} – {}: length {} m shorter than the routed {} m	Slang {} – {}: längden {} m är kortare än de dragna {} m
 Hose {}: different media on its wires ({})	Slang {}: olika medier på dess ledningar ({})
@@ -872,6 +873,7 @@ Hose {}: different nominal sizes on its wires ({})	Slang {}: olika nominella sto
 Hose {}: length {} m shorter than its 3D route of {} m	Slang {}: längden {} m är kortare än dess 3D-dragning på {} m
 Hose {}: pressure line {} connected to return / exhaust {}	Slang {}: tryckledning {} ansluten till retur / avluft {}
 Hose {}: rated for {} bar, operating pressure {} bar	Slang {}: dimensionerad för {} bar, drifttryck {} bar
+Hoses	Slangar
 Hour	Timme
 Hour meter	Drifttidsmätare
 House connection box	Anslutningsskåp
@@ -2338,7 +2340,9 @@ Tripping characteristic	Utlösningskarakteristik
 Trunking	Kabelkanal
 Tube	Rör
 Tubes	Slangar
+Tubing	Rör
 Tubing / piping list	Rör- / slanglista
+Tubing {}	Rör {}
 Turned once (quarter landing)	Svängd en gång (kvartsvilplan)
 Turned twice (two quarter landings)	Svängd två gånger (två kvartsvilplan)
 Twin ferrule	Dubbel ändhylsa

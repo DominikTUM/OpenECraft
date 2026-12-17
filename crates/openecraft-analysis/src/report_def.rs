@@ -4,6 +4,7 @@
 use openecraft_core::analysis::Analysis;
 use openecraft_core::block_format::{check_report_format, describe, elements, evaluate_at, evaluate_text_in, parse, Derived};
 use openecraft_core::ext::{Report, ReportSteps};
+use openecraft_core::fluid;
 use openecraft_core::format_lang::{find_function, Value};
 use openecraft_core::forms::{Aggregate, ReportColumn, ReportDef, ReportRoot};
 use openecraft_core::model::{natural_cmp, Project};
@@ -341,6 +342,8 @@ impl DerivedRows {
         Some(match root.derived()? {
             DerivedKind::Net => Self::nets(prj, &an.netlist),
             DerivedKind::PlcChannel => Self::plc(prj, &an.netlist),
+            DerivedKind::Hose => Self::hoses(prj, &an.open),
+            DerivedKind::Tubing => Self::tubing(prj, &an.open),
         })
     }
 
@@ -409,6 +412,75 @@ impl DerivedRows {
             })
             .collect();
         Self::new(DerivedKind::PlcChannel, rows)
+    }
+
+    /// The hoses of the open netlist in the order of the hose list, each leading to the symbol at its first end: its cells
+    /// there and its configuration. `medium_code` and `kind` are the medium and the `type` as the command line names
+    /// them, the same in every language; `routed` says that the length is that of the panel layout, not a set one.
+    fn hoses(prj: &Project, open: &Netlist) -> Self {
+        let rows = fluid::hoses(prj, open)
+            .iter()
+            .map(|h| {
+                let c = &h.config;
+                let [number, from, to, medium, size, color, _, page] = crate::reports::hose_cells(prj, h);
+                let values = vec![
+                    text_value(&number),
+                    text_value(&from),
+                    text_value(&to),
+                    text_value(&medium),
+                    text_value(h.medium.code()),
+                    quantity_value(&size, UnitGroup::Length),
+                    text_value(&color),
+                    measured(h.effective_length(), UnitGroup::Length, "m"),
+                    text_value(&page),
+                    Value::Bool(h.length <= 0.0 && h.routed.is_some()),
+                    measured(h.cut_length(prj.fluid.allowance), UnitGroup::Length, "m"),
+                    text_value(c.line.title()),
+                    text_value(c.line.code()),
+                    text_value(&c.part),
+                    text_value(&c.fitting_a),
+                    text_value(&c.fitting_b),
+                    measured(c.pressure, UnitGroup::Pressure, "bar"),
+                    h.routed.as_ref().map_or(Value::Empty, |r| Value::Num(r.bends as f64)),
+                ];
+                (values, Some((h.a.page, prj.pages[h.a.page].symbols[h.a.sym].id)))
+            })
+            .collect();
+        Self::new(DerivedKind::Hose, rows)
+    }
+
+    /// The rows of the tubing list from the hoses of the open netlist, in its order; a row stands for many hoses and
+    /// leads nowhere.
+    fn tubing(prj: &Project, open: &Netlist) -> Self {
+        let rows = fluid::tubing(prj, &fluid::hoses(prj, open))
+            .iter()
+            .map(|m| {
+                let [line, size, medium, part, _, _, _, fittings] = crate::reports::tubing_cells(m);
+                let values = vec![
+                    text_value(&line),
+                    text_value(m.line.code()),
+                    quantity_value(&size, UnitGroup::Length),
+                    text_value(&medium),
+                    text_value(m.medium.code()),
+                    text_value(&part),
+                    Value::Num(m.pieces as f64),
+                    measured(m.length, UnitGroup::Length, "m"),
+                    Value::Num(m.bends as f64),
+                    text_value(&fittings),
+                ];
+                (values, None)
+            })
+            .collect();
+        Self::new(DerivedKind::Tubing, rows)
+    }
+}
+
+/// A stored `f32` in `unit` of `group` as a quantity with the digits it shows (`100.3`, not the `100.30000305` an `f64`
+/// makes of it); empty when it is not set.
+fn measured(x: f32, group: UnitGroup, unit: &str) -> Value {
+    match (x.to_string().parse::<f64>(), group.unit(unit)) {
+        (Ok(x), Some(unit)) if x.is_finite() && x > 0.0 => Value::quantity(x, unit),
+        _ => Value::Empty,
     }
 }
 

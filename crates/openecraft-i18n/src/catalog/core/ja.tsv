@@ -843,6 +843,7 @@ Hose	ホース
 Hose configuration	ホース構成
 Hose defaults	ホースの既定値
 Hose list	ホースリスト
+Hose {}	ホース {}
 Hose {} – {} without length	ホース {} – {} に長さがありません
 Hose {} – {}: length {} m shorter than the routed {} m	ホース {} – {}: 長さ {} m が配線ルートの {} m より短くなっています
 Hose {}: different media on its wires ({})	ホース {}: 電線ごとに媒体が異なります ({})
@@ -850,6 +851,7 @@ Hose {}: different nominal sizes on its wires ({})	ホース {}: 電線ごとに
 Hose {}: length {} m shorter than its 3D route of {} m	ホース {}: 長さ {} m が 3D ルートの {} m より短くなっています
 Hose {}: pressure line {} connected to return / exhaust {}	ホース {}: 圧力ライン {} が戻り / 排気 {} に接続されています
 Hose {}: rated for {} bar, operating pressure {} bar	ホース {}: 定格 {} bar ですが、使用圧力は {} bar です
+Hoses	ホース
 Hour	時間
 Hour meter	稼働時間計
 House connection box	引込盤
@@ -2278,7 +2280,9 @@ Tripping characteristic	引き外し特性
 Trunking	配線ダクト
 Tube	チューブ
 Tubes	チューブ
+Tubing	チューブ
 Tubing / piping list	チューブ / 配管リスト
+Tubing {}	チューブ {}
 Turned once (quarter landing)	1 回曲がり (踊り場)
 Turned twice (two quarter landings)	2 回曲がり (2 つの踊り場)
 Twin ferrule	ツインフェルール

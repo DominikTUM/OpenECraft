@@ -865,6 +865,7 @@ Hose	Mangueira
 Hose configuration	Configuração de mangueiras
 Hose defaults	Padrões de mangueira
 Hose list	Lista de mangueiras
+Hose {}	Mangueira {}
 Hose {} – {} without length	Mangueira {} – {} sem comprimento
 Hose {} – {}: length {} m shorter than the routed {} m	Mangueira {} – {}: comprimento {} m menor que os {} m roteados
 Hose {}: different media on its wires ({})	Mangueira {}: meios diferentes em seus fios ({})
@@ -872,6 +873,7 @@ Hose {}: different nominal sizes on its wires ({})	Mangueira {}: diâmetros nomi
 Hose {}: length {} m shorter than its 3D route of {} m	Mangueira {}: comprimento {} m menor que sua rota 3D de {} m
 Hose {}: pressure line {} connected to return / exhaust {}	Mangueira {}: linha de pressão {} conectada ao retorno / escape {}
 Hose {}: rated for {} bar, operating pressure {} bar	Mangueira {}: especificada para {} bar, pressão de operação {} bar
+Hoses	Mangueiras
 Hour	Hora
 Hour meter	Horímetro
 House connection box	Caixa de entrada de energia
@@ -2338,7 +2340,9 @@ Tripping characteristic	Característica de disparo
 Trunking	Canaleta
 Tube	Tubo
 Tubes	Tubos
+Tubing	Tubos
 Tubing / piping list	Lista de tubos / tubulações
+Tubing {}	Tubo {}
 Turned once (quarter landing)	Com um giro (patamar de canto)
 Turned twice (two quarter landings)	Com dois giros (dois patamares de canto)
 Twin ferrule	Terminal tubular duplo

@@ -865,6 +865,7 @@ Hose	Letku
 Hose configuration	Letkukokoonpano
 Hose defaults	Letkujen oletukset
 Hose list	Letkuluettelo
+Hose {}	Letku {}
 Hose {} – {} without length	Letku {} – {} ilman pituutta
 Hose {} – {}: length {} m shorter than the routed {} m	Letku {} – {}: pituus {} m lyhyempi kuin reititetty {} m
 Hose {}: different media on its wires ({})	Letku {}: eri väliaineita sen johdoissa ({})
@@ -872,6 +873,7 @@ Hose {}: different nominal sizes on its wires ({})	Letku {}: eri nimelliskokoja 
 Hose {}: length {} m shorter than its 3D route of {} m	Letku {}: pituus {} m lyhyempi kuin sen {} m:n 3D-reitti
 Hose {}: pressure line {} connected to return / exhaust {}	Letku {}: painelinja {} yhdistetty paluuseen / poistoon {}
 Hose {}: rated for {} bar, operating pressure {} bar	Letku {}: mitoitettu {} barille, käyttöpaine {} bar
+Hoses	Letkut
 Hour	Tunti
 Hour meter	Käyttötuntimittari
 House connection box	Liittymiskaappi
@@ -2340,7 +2342,9 @@ Tripping characteristic	Laukaisuominaiskäyrä
 Trunking	Johtokouru
 Tube	Putki (letku)
 Tubes	Putket
+Tubing	Putket
 Tubing / piping list	Putki- / putkistoluettelo
+Tubing {}	Putki {}
 Turned once (quarter landing)	Kerran kääntyvät (kulmatasanne)
 Turned twice (two quarter landings)	Kahdesti kääntyvät (kaksi kulmatasannetta)
 Twin ferrule	Kaksoispääteholkki

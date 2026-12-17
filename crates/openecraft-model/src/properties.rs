@@ -1077,7 +1077,7 @@ pub enum Object {
     Cable(String),
     /// Part number.
     Part(String),
-    /// An object of an analysis (a net, a PLC channel): its kind and its index among the rows of one
+    /// An object of an analysis (a net, a PLC channel, a hose): its kind and its index among the rows of one
     /// report run. Valid only within that run, never stored.
     Derived(DerivedKind, u32),
 }
@@ -1087,6 +1087,8 @@ pub enum Object {
 pub enum DerivedKind {
     Net,
     PlcChannel,
+    Hose,
+    Tubing,
 }
 
 impl DerivedKind {
@@ -1095,6 +1097,8 @@ impl DerivedKind {
         match self {
             DerivedKind::Net => "net",
             DerivedKind::PlcChannel => "plc",
+            DerivedKind::Hose => "hose",
+            DerivedKind::Tubing => "tubing",
         }
     }
 
@@ -1107,6 +1111,11 @@ impl DerivedKind {
                 "card", "address", "type", "function_text", "connected", "location", "symbolic", "data_type", "channel", "terminal", "station", "controller", "rack",
                 "slot", "byte", "bit",
             ],
+            DerivedKind::Hose => &[
+                "number", "from", "to", "medium", "medium_code", "size", "color", "length", "page", "routed", "cut_length", "type", "kind", "part", "fitting_from",
+                "fitting_to", "pressure", "bends",
+            ],
+            DerivedKind::Tubing => &["type", "kind", "size", "medium", "medium_code", "part", "pieces", "length", "bends", "fittings"],
         }
     }
 
@@ -1138,6 +1147,8 @@ impl Object {
             Object::Part(number) => tr_fmt!("Part {}", number),
             Object::Derived(DerivedKind::Net, i) => tr_fmt!("Net {}", i + 1),
             Object::Derived(DerivedKind::PlcChannel, i) => tr_fmt!("PLC channel {}", i + 1),
+            Object::Derived(DerivedKind::Hose, i) => tr_fmt!("Hose {}", i + 1),
+            Object::Derived(DerivedKind::Tubing, i) => tr_fmt!("Tubing {}", i + 1),
         }
     }
 
