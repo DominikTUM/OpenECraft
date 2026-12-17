@@ -528,6 +528,19 @@ fn ambiguous_connection_points_need_an_id() {
 }
 
 #[test]
+fn a_connection_point_of_a_terminal_is_found_as_the_reports_name_it() {
+    let mut s = new_session();
+    for x in [40, 80] {
+        run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "term", "x": x, "y": 40, "tag": "-X1" })).unwrap();
+    }
+    // Both terminals have a point 2: the strip alone does not say which.
+    assert!(run(&mut s, "connect", json!({ "page": "1", "from": "-X1:2", "to": "-X1:2:2" })).is_err());
+    run(&mut s, "connect", json!({ "page": "1", "from": "-X1:1:2", "to": "-X1:2:2" })).unwrap();
+    let w = &s.project().unwrap().pages[0].wires[0];
+    assert_eq!((w.a.x.min(w.b.x), w.a.x.max(w.b.x)), (40.0, 80.0));
+}
+
+#[test]
 fn items_move_with_their_wires_and_can_be_deleted() {
     let mut s = new_session();
     let coil = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 100, "y": 100 })).unwrap();

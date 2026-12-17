@@ -99,8 +99,9 @@ each, the terminal diagram names both wires of a side.
 
 **Connection point designations** of a terminal (e.g. `a` / `b`, `a` … `d` on the
 terminal with four connection points) are entered in *Properties › Connection points*
-and drawn at the ends of its leads, placed like those of other symbols; the terminal
-number stays the designation in the reports (#796).
+and drawn at the ends of its leads, placed like those of other symbols; the reports and
+lists name a connection point with a designation after the terminal number (`-X1:3:a`),
+one without as before (`-X1:3`) (#796).
 
 ## Plugs
 
