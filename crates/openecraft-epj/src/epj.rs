@@ -3,9 +3,10 @@
 //! share the format, `symlib::ema`). Step one reads the pages: every schematic page
 //! becomes a page with the drawing and the devices on it, drawn with the symbols the
 //! export itself defines (`symlib::ema::definitions`); step two reads the parts the project
-//! uses (`O117`) and gives each device the parts its functions name. One way only;
-//! terminals, cables, potentials and the panel layout come in later steps. Every function
-//! placement is a symbol of its own, tagged by its designation (the same tag on two pages
+//! uses (`O117`) and gives each device the parts its functions name. One way only; the
+//! terminals of a terminal strip arrive as the terminals of their strips, ordered by their
+//! designation, while cables, potentials and the panel layout come in later steps. Every
+//! function placement is a symbol of its own, tagged by its designation (the same tag on two pages
 //! of the same page structure is one device; a tag reused under another structure is left
 //! untagged, as the export does not name the structure texts); the wires are the automatic
 //! connections.
@@ -27,6 +28,8 @@
 //! | `O21` | `A902` | form record, named; `P11` `P12033` width, `P12034` height in mm |
 //! | `O117/P11` | `P22001`, `P22002`, `P22007` … | part record: the properties of the part by number (`P22001` the part number, `P22002` the type number, `P22007` the manufacturer, …) |
 //! | `O117/S99x5` | `A1381`, `A1382`, `A1383`; `P11` `P21000_n`, `P21007_n`, `P20030` | the function templates of the part: the function definition (category, group, id) and its connection point (designations, description, plug), read as the `functiontemplate` elements of the parts XML; one without connection designations is a main function and gives no template |
+//! | `O17` | `A1381`, `A1382`, `A1383` | the function definition of the placement: the category (`A1381`) 100 is a terminal, the group and the id name it within its category |
+//! | `O17/P11` | `P20030` | the designation a terminal has on its strip: the label of its symbol; the terminals of a strip stay ordered by it |
 //! | `O17/P150` | `P20013`, `P20014` | letter code and counter of the designation of the function's device (`P144` likewise) |
 //! | `O17/P11` | `P20100_1`, `P20101_1` … | the parts the function names: the part number and the count of each (`_2`, `_3` … the further ones); a device gets the parts of all its functions |
 //! | root | `Name` | project name |
@@ -198,7 +201,8 @@ pub fn import(bytes: &[u8]) -> Result<Import, String> {
     one_main_function(&mut project);
     project.sync_device_ids();
     let linked = project.devices.values().filter(|d| !d.parts.is_empty()).count();
-    left_out.extend(summary(&Summary { pages: &pages, imported, parts: parts_added, linked, renamed, scaled, guessed, structured, clashes: clashes.len(), wires, warnings: warnings.len(), markers, placeholders, transfers, unresolved }));
+    let terminals = project.symbols.iter().filter(|d| d.func == crate::symbols::Func::Terminal).count();
+    left_out.extend(summary(&Summary { pages: &pages, imported, parts: parts_added, linked, terminals, renamed, scaled, guessed, structured, clashes: clashes.len(), wires, warnings: warnings.len(), markers, placeholders, transfers, unresolved }));
     Ok(Import { project, left_out })
 }
 
@@ -209,31 +213,34 @@ pub fn import(bytes: &[u8]) -> Result<Import, String> {
 fn insert_page(project: &mut Project, after: usize, variant: &ema::Variant, key: &str, owners: &mut BTreeMap<String, String>, clashes: &mut BTreeSet<(String, String)>, undrawn: &mut Vec<(String, String, Vec<PartRef>)>) -> usize {
     let mut page = macros::eplan_page(variant);
     let devices: BTreeMap<&str, &ema::Device> = variant.devices.iter().map(|d| (d.symbol.key.as_str(), d)).collect();
-    let mut tags = Vec::new();
-    let mut parts = Vec::new();
+    let mut placed = Vec::new();
     for symbol in &mut page.clip.symbols {
-        tags.push(symbol.tag.clone());
-        parts.push(devices.get(symbol.sym.as_str()).map(|d| d.parts.clone()).unwrap_or_default());
+        let device = devices.get(symbol.sym.as_str());
+        // A terminal keeps the designation it has on its strip as its label.
+        let label = device.filter(|d| d.symbol.func == crate::symbols::Func::Terminal).map_or("", |d| d.symbol.default_label.as_str()).to_string();
+        placed.push((symbol.tag.clone(), label, device.map(|d| d.parts.clone()).unwrap_or_default()));
         symbol.set_tag("");
     }
     let at = macros::insert_page(project, after, &page, &BTreeMap::new());
     // The tag of a function has the structure texts of the box its place lies in (the
     // page itself names none), then its designation.
     let page = &mut project.pages[at];
-    let first = page.symbols.len().saturating_sub(tags.len());
-    let full: Vec<(usize, String, Vec<PartRef>)> = tags
+    let first = page.symbols.len().saturating_sub(placed.len());
+    let full: Vec<(usize, String, String, Vec<PartRef>)> = placed
         .into_iter()
-        .zip(parts)
         .enumerate()
-        .filter(|(_, (tag, _))| !tag.is_empty())
-        .map(|(i, (tag, parts))| (first + i, crate::structure::complete_at(page, page.symbols[first + i].pos, &tag), parts))
+        .filter(|(_, (tag, _, _))| !tag.is_empty())
+        .map(|(i, (tag, label, parts))| (first + i, crate::structure::complete_at(page, page.symbols[first + i].pos, &tag), label, parts))
         .collect();
     let mut linked = Vec::new();
-    for (i, tag, parts) in full {
+    for (i, tag, label, parts) in full {
         // The same tag under another structure key is another device the import cannot
         // tell apart: the first keeps the tag, the later ones are left without.
         if owners.entry(tag.clone()).or_insert_with(|| key.to_string()) == key {
             page.symbols[i].set_tag(tag.clone());
+            if !label.is_empty() {
+                page.symbols[i].label = label;
+            }
             if !parts.is_empty() {
                 linked.push((tag, parts));
             }
@@ -518,6 +525,7 @@ struct Summary<'a> {
     imported: usize,
     parts: usize,
     linked: usize,
+    terminals: usize,
     renamed: usize,
     scaled: usize,
     guessed: usize,
@@ -581,7 +589,10 @@ fn summary(s: &Summary) -> Vec<String> {
     if s.linked > 0 {
         out.push(tr_fmt!("{} devices were linked to their parts", s.linked));
     }
-    out.push(tr("Terminals, cables, potentials and the panel layout of the export were not imported yet").into());
+    if s.terminals > 0 {
+        out.push(tr_fmt!("{} terminals were imported; their order on the strip comes from their designations, as the strip data of the export was not read", s.terminals));
+    }
+    out.push(tr("Cables, potentials and the panel layout of the export were not imported yet").into());
     out
 }
 
