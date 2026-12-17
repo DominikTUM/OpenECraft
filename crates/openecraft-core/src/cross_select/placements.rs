@@ -75,8 +75,8 @@ pub struct Placement {
     pub id: u64,
     pub x: f32,
     pub y: f32,
-    /// The netlist reads its connection points: a symbol other than an overview or a graphic
-    /// one on a page of an analysed type.
+    /// The netlist reads its connection points: a symbol other than an overview, a
+    /// graphic one or a further placement of a function on a page of an analysed type.
     pub analysed: bool,
 }
 
@@ -97,7 +97,7 @@ pub fn symbol_type(prj: &Project, page: usize, sym: &str) -> &'static Representa
 }
 
 fn of_symbol(prj: &Project, page: usize, s: &SymbolInst) -> Placement {
-    let analysed = prj.analysed(&prj.pages[page]) && prj.symbol(&s.sym).is_some_and(|d| !matches!(d.func, Func::Overview | Func::Graphic));
+    let analysed = prj.analysed(&prj.pages[page]) && prj.symbol(&s.sym).is_some_and(|d| !matches!(s.func(&d), Func::Overview | Func::Graphic));
     Placement { ty: symbol_type(prj, page, &s.sym), container: Container::Page(page), id: s.id, x: s.pos.x, y: s.pos.y, analysed }
 }
 
