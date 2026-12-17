@@ -34,6 +34,18 @@ pub struct PinRef {
     pub pin: usize,
 }
 
+impl PinRef {
+    /// World position of the connection point in `prj`; `None` where `prj` has no such page,
+    /// symbol or pin any more. Only a guard against a netlist older than `prj`: after a deletion
+    /// the index can name another symbol, whose connection point is returned then.
+    pub fn world(self, prj: &Project) -> Option<crate::geom::P> {
+        let s = prj.pages.get(self.page)?.symbols.get(self.sym)?;
+        let d = prj.symbol(&s.sym)?;
+        let pin = d.pins.get(self.pin)?;
+        Some(s.pos + pin.pos.transform(s.rot, s.mirror))
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Net {
     pub name: String,
