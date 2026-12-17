@@ -480,3 +480,35 @@ fn a_set_of_thousands_of_elements_has_a_row_for_each() {
     assert_eq!(t.rows.len(), 3000);
     assert!(t.rows.iter().all(|r| r[0].starts_with("-X999:")), "{:?}", t.rows[0]);
 }
+
+#[test]
+fn each_part_of_a_device_is_a_row() {
+    let prj = demo_project();
+    let def = ReportDef { root: ReportRoot::Device, each: "device_parts".into(), columns: vec![col("Device", "tag", 1.0), col("Part", "part.number", 1.0)], ..ReportDef::default() };
+    let t = run(&prj, &def).unwrap();
+    let expected: Vec<Vec<String>> = prj.all_tags().into_iter().flat_map(|tag| prj.devices.get(&tag).map(|d| d.parts.iter().map(|r| vec![tag.clone(), r.number.clone()]).collect::<Vec<_>>()).unwrap_or_default()).collect();
+    assert!(!expected.is_empty());
+    assert_eq!(t.rows, expected);
+    // A reference belongs to a device.
+    let devices = run(&prj, &ReportDef { columns: vec![col("Device", "device.tag", 1.0)], ..def }).unwrap();
+    assert!(devices.rows.iter().zip(&expected).all(|(row, e)| row[0] == e[0]));
+}
+
+#[test]
+fn the_quantities_of_part_references_add_up_and_a_missing_part_keeps_its_number() {
+    let mut prj = demo_project();
+    let tag = prj.all_tags().into_iter().find(|t| prj.devices.contains_key(t)).expect("a device");
+    let reference = |number: &str, count| openecraft_core::model::PartRef { number: number.into(), count, ..Default::default() };
+    prj.devices.get_mut(&tag).unwrap().parts = vec![reference("NOT.IN.PROJECT", 3), reference("NOT.IN.PROJECT", 2), reference("NEITHER", 1)];
+    let def = ReportDef {
+        root: ReportRoot::Device,
+        filter: format!("device.tag = \"{tag}\""),
+        each: "device_parts".into(),
+        groups: vec!["part.number".into()],
+        columns: vec![col("Part", "part.number", 1.0), ReportColumn { aggregate: Some(Aggregate::Sum), ..col("Quantity", "quantity", 1.0) }],
+        ..ReportDef::default()
+    };
+    assert_eq!(run(&prj, &def).unwrap().rows, [["NOT.IN.PROJECT", "5"], ["NEITHER", "1"]]);
+    let functions = ReportDef { each: "device_functions".into(), groups: Vec::new(), ..def };
+    assert!(run(&prj, &functions).is_err(), "a function has no quantity");
+}
