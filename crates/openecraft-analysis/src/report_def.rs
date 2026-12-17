@@ -3,7 +3,7 @@
 
 use openecraft_core::analysis::Analysis;
 use openecraft_core::block_format::{check_report_format, describe, elements, evaluate_at, evaluate_text_in, parse, Derived};
-use openecraft_core::ext::{ReadsFn, Report, ReportSteps, StampFn};
+use openecraft_core::ext::{ReadsFn, Report, ReportSteps, StampFn, StepReads};
 use openecraft_core::fluid;
 use openecraft_core::frame::with_column_offsets;
 use openecraft_core::format_lang::{find_function, Value};
@@ -46,11 +46,13 @@ pub fn areas(def: &ReportDef) -> Vec<Area> {
     PROJECT.iter().chain(root_areas(&def.root)).copied().collect()
 }
 
-/// The key of a definition for the queries ([`Report::key`]): a hash of all its fields
-/// (`ReportDef` has numbers that are not `Hash`; the key only lives as long as the process).
-fn key_of(def: &ReportDef) -> u64 {
+/// The key of a definition for the queries ([`Report::key`]): a hash of all its fields and of the
+/// registration of its declared code step (`ReportDef` has numbers that are not `Hash`; the key only
+/// lives as long as the process).
+fn key_of(def: &ReportDef, step: Option<&StepReads>) -> u64 {
     let mut h = DefaultHasher::new();
     format!("{def:?}").hash(&mut h);
+    step.map(|s| s.id).hash(&mut h);
     h.finish()
 }
 
@@ -59,8 +61,9 @@ fn key_of(def: &ReportDef) -> u64 {
 /// name. `run` looks its definition up by name in the project it runs on, so a later version of
 /// the project runs the later definition; `reads` holds the definition as this version of the
 /// project has it ([`Report::key`]), so the source is asked again for each version. A definition
-/// with a code step reads everything: the step gets the whole project and analysis; so does one
-/// that uses what only a newer version knows. One that does not run (its formats, its
+/// with a code step that declares its reads ([`openecraft_core::ext::Registry::report_step_reads`])
+/// reads its areas and those of the step; one with a step that does not reads everything: the step
+/// gets the whole project and analysis; so does one that uses what only a newer version knows. One that does not run (its formats, its
 /// step that no plugin has or that failed) gives a table that says why ([`Table::failed`]):
 /// an error would be shown as an empty report.
 pub fn reports(prj: &Project, steps: &ReportSteps) -> Vec<Report> {
@@ -71,10 +74,17 @@ pub fn reports(prj: &Project, steps: &ReportSteps) -> Vec<Report> {
         .map(|d| {
             let (name, steps) = (d.name.clone(), steps.clone());
             let title = if d.title.is_empty() { d.name.clone() } else { d.title.clone() };
-            let declared = (d.code.is_empty() && d.unknown().is_none()).then(|| {
-                let def = d.clone();
-                let reads: Arc<ReadsFn> = Arc::new(move |rd: &Reader| Ok(run_in(rd, &def).unwrap_or_else(error_table)));
-                (reads, areas(d), key_of(d))
+            let step = steps.get(&d.code).and_then(|s| s.reads.clone());
+            let declared = (d.unknown().is_none() && (d.code.is_empty() || step.is_some())).then(|| {
+                let (def, key) = (d.clone(), key_of(d, step.as_ref()));
+                let mut areas = areas(d);
+                for a in step.iter().flat_map(|s| &s.areas) {
+                    if !areas.contains(a) {
+                        areas.push(*a);
+                    }
+                }
+                let reads: Arc<ReadsFn> = Arc::new(move |rd: &Reader| Ok(run_stepped(rd, &def, step.as_ref()).unwrap_or_else(error_table)));
+                (reads, areas, key)
             });
             Report {
                 name: d.name.clone(),
@@ -122,7 +132,7 @@ pub fn after_step(prj: &Project, an: &Analysis, def: &ReportDef, table: Table, s
         return Ok(table);
     }
     match steps.get(&def.code) {
-        Some(step) => fitted(&def.code, step(prj, an, table)?, prj.pages.len()),
+        Some(step) => fitted(&def.code, (step.run)(prj, an, table)?, prj.pages.len()),
         None => Err(tr_fmt!("Unknown report step: {}", def.code)),
     }
 }
@@ -168,6 +178,15 @@ fn run_in(rd: &Reader, def: &ReportDef) -> Result<Table, String> {
     let prj = rd.view(&PROJECT);
     // Found by the address of the project: the scope of the caller is not that of the view.
     with_column_offsets(&prj, || run_until(&prj, DerivedRows::read(&prj, rd, &def.root).as_ref(), def, &|| false))
+}
+
+/// [`run_in`] and its code step `step`, as [`run_with`] runs them.
+fn run_stepped(rd: &Reader, def: &ReportDef, step: Option<&StepReads>) -> Result<Table, String> {
+    let table = run_in(rd, def)?;
+    match step {
+        Some(step) => fitted(&def.code, (step.run)(rd, table)?, rd.project(&[Area::Pages]).pages.len()),
+        None => Ok(table),
+    }
 }
 
 /// Whether `def` can run: it names nothing this version does not know, its formats parse and name properties that the

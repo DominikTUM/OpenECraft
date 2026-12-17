@@ -331,7 +331,7 @@ impl Plugins {
 
     /// The code steps by their names, as a report definition runs them.
     pub fn report_step_map(&self) -> ReportSteps {
-        self.report_steps().map(|s| (s.name.clone(), s.run.clone())).collect()
+        self.report_steps().map(|s| (s.name.clone(), s.clone())).collect()
     }
 
     pub fn exporters(&self) -> impl Iterator<Item = &Exporter> {
