@@ -594,6 +594,20 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|p| add_connection_definition(p, a)),
     },
     CtxSpec {
+        name: "place_definition_point",
+        help: tr_const!("Places a connection definition point on a wire by its id and the share of its length from its start; the connection takes its number, colour, cross-section and connection class"),
+        params: &[
+            PAGE,
+            param("line", Kind::Int, tr_const!("Id of the wire")),
+            param("t", Kind::Num, tr_const!("Share of the wire's length from its start, 0 to 1")),
+            optional("number", Kind::Str, tr_const!("Wire number")),
+            optional("color", Kind::Str, tr_const!("Wire colour, e.g. BU")),
+            optional("cross_section", Kind::Str, tr_const!("Cross-section, e.g. 1.5 mm²")),
+            CLASS,
+        ],
+        run: |c, a| c.edit(|p| place_definition_point(p, a)),
+    },
+    CtxSpec {
         name: "add_t_junction",
         help: tr_const!("Places a directed T-junction where three wires meet: it names the device the two wires of the connection start from (the source) and the order of their targets, instead of the schematic order"),
         params: &[
@@ -1988,14 +2002,31 @@ fn add_connection_definition(prj: &mut Project, a: &Args) -> Result<Value, Strin
     let i = editable(prj, a.req("page"))?;
     let (x, y) = (num(a, "x").unwrap_or_default(), num(a, "y").unwrap_or_default());
     let pos = p(x as f32, y as f32);
-    if conndef::wire_at(&prj.pages[i], pos).is_none() {
-        return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No wire at {} / {} mm", mm(x), mm(y))));
+    let line = conndef::wire_at(&prj.pages[i], pos).map(|w| w.id);
+    let line = line.ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No wire at {} / {} mm", mm(x), mm(y))))?;
+    define_point(prj, i, line, pos, a)
+}
+
+fn place_definition_point(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let i = editable(prj, a.req("page"))?;
+    let line = a.int("line").unwrap_or_default() as u64;
+    let t = num(a, "t").unwrap_or(-1.0);
+    if !(0.0..=1.0).contains(&t) {
+        return Err(crate::coded(crate::ErrorKind::OutOfRange, tr("The share of the wire's length must be from 0 to 1").to_string()));
     }
+    let w = prj.pages[i].wires.iter().find(|w| w.id == line).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No wire with id {}", line)))?;
+    let pos = w.at_share(t as f32);
+    define_point(prj, i, line, pos, a)
+}
+
+/// A new definition point at `pos` on the wire `line` (also where another one runs through the
+/// same place) with the values of `a`, applied to its connection.
+fn define_point(prj: &mut Project, i: usize, line: u64, pos: P, a: &Args) -> Result<Value, String> {
     a.str("color").map(|v| wire_color(prj, v)).transpose()?;
     a.str("cross_section").map(cross_section).transpose()?;
     let class = class_arg(prj, a)?;
     let open = openecraft_core::netlist::Netlist::build(prj, false);
-    let mut cd = conndef::adopt(prj, &open, i, pos);
+    let mut cd = conndef::adopt_on(prj, &open, i, line, pos);
     if let Some(c) = class {
         cd.class = c;
     }

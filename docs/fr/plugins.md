@@ -592,6 +592,16 @@ d'autres paires, donc d'autres clés. Des conducteurs de câble parallèles entr
 points sont des liaisons de même clé. L'objet `connection:<key>` désigne la paire de points ;
 il n'a de propriétés que dans une définition de rapport avec `"root": "connection"`
 (`from`, `connection.from`, …).
+Un point de définition de liaison (`ConnDef`) est lié à sa ligne : `line` est
+l'identifiant de son fil et `t` la part de la longueur dessinée du fil depuis son extrémité `a` (de
+0 à 1) ; `pos` reste à côté pour les versions qui ne connaissent pas ce lien, et un point
+sans ligne est lié par sa position à l'ouverture du projet. Déplacer, étirer, courber ou recâbler
+le fil, le couper par un symbole inséré et le joindre à un fil aligné gardent le point sur
+son morceau de ligne ; un point sur aucune ligne est signalé par la vérification
+`orphan_definition_point`. `targets`, `from`, `to` et `fixed` sont conservés dans le
+fichier ; rien ne les fixe ni ne les utilise encore. `place_definition_point` place un point par `line` et `t` (refusé hors de 0 à
+1 ou pour un fil qui n'est pas sur la page) ; il prend les valeurs de
+`add_connection_definition`.
 Lorsque `route_traced` vaut false, la liste des fils est la
 portée de propriétés existante à l'échelle du réseau, non un chemin démontré de point à
 point. Les pages à jonctions explicites gardent séparés les sommets propres à chaque fil
