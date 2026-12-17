@@ -450,6 +450,53 @@ through `with_graphics` on jobs; Save as rebinding. Tests: exporting 5,000 pages
 archive of a folder with pages on disk equals the archive of the loaded project, Save as into a new folder then
 deleting the old one shows every page, Save as `.oec` holds every drawing.
 
+As built (PR 9): the whole-project readers read a drawing on disk for one call and keep none loaded:
+`render::draw_page` (SVG, PDF, DXF, print, page pictures, the PDF of an archive) takes the drawing through
+`with_graphics`, while the canvas' `draw_page_with_core_labels` keeps `graphics()` for the page shown; the split files
+of every save but the folder's own (Save as, `.oecp`, archives) through `storage::graphics::file_of` and
+`same_drawing` (`try_with_graphics`) instead of `graphics_checked`; `.oec` already wrote through
+`try_with_graphics`. The project comparison and the data check needed no change (hashes and summaries; tested). Exports
+already ran on jobs in the editor (`start_export`, a snapshot of the project); the archive of the Projects pane now
+runs on one too. Save as: a `DiskCell`'s source and hash can change (`DiskCell::rebind`, behind a lock), so a rebind
+reaches every clone (pages, undo steps, the session's copy of the folder, the analysis' inputs) without finding
+them; `GraphicsSource::cells` lists the live cells of a folder. `FolderGraphics::adopt`, called by
+`Session::attach_store` and the command line after a save into a folder, rebinds each cell of the other folders whose
+drawing the new folder's file holds (equal hashes, or read once and hashed: no cell loaded) and loads the others (undo
+steps of pages the new folder lacks); edited drawings held in memory go on disk where the files hold them
+(`FolderGraphics::binder`, `Project::bind_graphics`, in the project, the history's committed copy and the copy of the
+folder alike, so that they stay equal without loading), also when a page leaves the 32 shown last. Saved as `.oec` or
+`.oecp`, `layout::hold_drawings` loads the drawings on disk (the file holds them all). A page on disk not loaded and
+one in memory compare by the file's hash before loading (`Page::same_graphics`). Deviations: a cell loaded from a file
+whose bytes differ from the new folder's (an older form) stays loaded instead of rebinding; the done-when test counts
+loaded cells (`FolderGraphics::held`) after an export of 5,000 pages, not the peak during it (one drawing per page
+read, dropped after its page).
+
+As built (PR 9, review): `adopt` and `hold_drawings` take the folder the project was saved to before (the
+session's `drawings`, the command line's earlier path), whose cells undo steps or the history may hold when no page
+of the project is still on disk there. A read that keeps nothing (`with_graphics`, `try_with_graphics`: exports and
+archives on jobs) and the load of a cell take a lock of the cell in turn, so a job never reads a graphics file that a
+save wrote after loading the cell (`FolderGraphics::keep`), and never takes it as changed by another program.
+`attach_store` loads the drawings on disk only when the project was saved to a file (not a folder): a project
+detached from its folder (an upgrade declined, a folder that failed to open) keeps them on disk.
+`ref_drawing::all` loads only the pages whose summary counts a reference drawing. Not changed: the binder of the
+pages leaving the 32 shown last needs no guard for a write in flight, because a folder's files are written on the
+session's thread (`flush_store`), which records their hashes before it returns.
+
+As built (PR 9, second review): `.oec` did not write through `try_with_graphics` after all: every writer of a
+project file called `Project::to_json`, which turned the serialize error into an empty file. `Project::try_to_json`
+returns it, and the writers of a whole-project file take it: Save and Save as `.oec` (desktop and browser), the command
+line's `save`, `convert`, `extract_subproject` and vault upload, `projects::write_new` and batches; `archive_with`
+(its fallback as one project file) and `archive::pack` (autosave, the state at exit) return a `Result`, and a project
+that cannot be packed leaves the last autosave as it is. The archive job of the Projects pane reads the `models/`,
+`library/` and `history/` files on the window's thread (`ProjectFolder::beside_project`) and writes the archive with
+them on the job (`archive_beside`), so the window's saves meanwhile change nothing of it. `Adopted::failed` (and
+`hold_drawings`, which returns an `Adopted` now) counts the drawings of undo steps whose file in the old folder cannot
+be read; the editor notes it and the command line warns: keep that folder. A rebound cell leaves the list of its old
+folder (`GraphicsSource::forget`), whose `held` and `keep` no longer count or load it. The binder compares the
+drawings in memory with the folder's files when a page leaves the 32 shown last only after a write to the folder since
+the last comparison (`Session::store_writes`), so a folder that cannot be written does not serialize every edited
+drawing at each page change (`FolderGraphics::compared` counts them).
+
 **PR 10 (S). External plugins without graphics.** The manifest field, the engineering form, the hash comparison of a
 command's answer; `docs/plugins.md`. Tests: done-when 4 with an external check declaring `"graphics": false`
 registered in a `Plugins`, an external command that changes one field writes one page file, an old plugin without

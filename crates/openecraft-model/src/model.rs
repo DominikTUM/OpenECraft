@@ -3927,7 +3927,8 @@ impl Project {
     }
 
     /// Content of a project file: the store form, the pages name their structure identifiers by row
-    /// ([`structure_refs`]).
+    /// ([`structure_refs`]). Empty when the drawing of a page on disk cannot be read: a writer of
+    /// a file takes [`Project::checked_json`].
     pub fn to_json(&self) -> String {
         self.checked_json().unwrap_or_default()
     }
