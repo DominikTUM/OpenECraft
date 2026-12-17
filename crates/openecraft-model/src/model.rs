@@ -54,6 +54,7 @@ pub mod revision;
 pub mod released;
 pub mod protection;
 pub mod compare;
+pub mod connection;
 pub mod properties;
 pub mod prop_value;
 pub mod prop_rows;

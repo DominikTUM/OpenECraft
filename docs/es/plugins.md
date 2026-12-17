@@ -584,6 +584,14 @@ La característica `physical_wire_routes` anuncia el seguimiento de conductores 
 conocimiento de los contactos.
 `list_connections` incluye `route_traced` y `wires` (identificador nativo de página e
 identificador de hilo).
+Cada conexión tiene además una `key`, sus dos puntos de conexión ordenados, escrita
+`<id de símbolo>:<pin>-<id de símbolo>:<pin>` (índice del pin desde 0): intercambiar los
+extremos, renombrar o mover la conserva, reconectar un extremo la cambia. Los puntos de una red
+de tres o más puntos sin recorridos dibujados (`route_traced` es falso) se encadenan en su
+orden en las páginas y en los armarios: otro aparato en la red, otro orden de las páginas u
+otro lugar puede dar otros pares y, por tanto, otras claves. Los conductores de cable paralelos
+entre los mismos dos puntos son conexiones con la misma clave. El objeto `connection:<key>`
+nombra el par de puntos; todavía no tiene propiedades.
 Cuando `route_traced` es falso, la lista de hilos es el ámbito de propiedades existente de
 toda la red, no un camino demostrado de punto a punto. Las páginas con nodos de conexión
 explícitos mantienen separados los vértices locales de cada hilo hasta que un extremo, un
