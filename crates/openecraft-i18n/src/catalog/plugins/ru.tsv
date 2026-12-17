@@ -12,6 +12,7 @@ A page named {} already exists	Лист с именем {} уже существ
 A page needs a name	Странице нужно имя
 A page type key is lower case letters, digits and _: {}	Ключ типа листа состоит из строчных букв, цифр и _: {}
 A page type that connects automatically must be analysed	Тип листа с автоматическим соединением должен анализироваться
+A report definition named {} exists already	Определение отчёта с именем {} уже существует
 A segment cannot be moved below itself	Сегмент нельзя переместить под самого себя
 A segment needs two different nodes	Для участка требуются два разных узла
 A standard cannot hold {} yet: only {}	Стандарт пока не может содержать {}: только {}

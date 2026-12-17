@@ -12,6 +12,7 @@ A page named {} already exists	Már létezik {} nevű oldal
 A page needs a name	Az oldalnak nevet kell adni
 A page type key is lower case letters, digits and _: {}	Az oldaltípus kulcsa kisbetűkből, számjegyekből és _ jelből áll: {}
 A page type that connects automatically must be analysed	Az automatikusan kapcsoló oldaltípust ki kell értékelni
+A report definition named {} exists already	Már létezik {} nevű kimutatásdefiníció
 A segment cannot be moved below itself	Egy szegmens nem helyezhető át önmaga alá
 A segment needs two different nodes	A szakaszhoz két különböző csomópont szükséges
 A standard cannot hold {} yet: only {}	Egy szabvány még nem tartalmazhat {} elemet: csak {}

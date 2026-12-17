@@ -12,6 +12,7 @@ A page named {} already exists	Já existe uma página chamada {}
 A page needs a name	Uma página precisa de um nome
 A page type key is lower case letters, digits and _: {}	A chave de um tipo de página tem letras minúsculas, dígitos e _: {}
 A page type that connects automatically must be analysed	Um tipo de página que liga automaticamente tem de ser analisado
+A report definition named {} exists already	Já existe uma definição de relatório chamada {}
 A segment cannot be moved below itself	Um segmento não pode ser movido para baixo de si mesmo
 A segment needs two different nodes	Um trecho precisa de dois nós diferentes
 A standard cannot hold {} yet: only {}	Uma norma ainda não pode conter {}: apenas {}

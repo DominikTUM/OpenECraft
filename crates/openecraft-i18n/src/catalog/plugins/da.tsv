@@ -12,6 +12,7 @@ A page named {} already exists	Der findes allerede en side med navnet {}
 A page needs a name	En side skal have et navn
 A page type key is lower case letters, digits and _: {}	En sidetypenøgle består af små bogstaver, cifre og _: {}
 A page type that connects automatically must be analysed	En sidetype, der forbinder automatisk, skal analyseres
+A report definition named {} exists already	Der findes allerede en rapportdefinition med navnet {}
 A segment cannot be moved below itself	Et segment kan ikke flyttes ind under sig selv
 A segment needs two different nodes	Et afsnit skal have to forskellige knuder
 A standard cannot hold {} yet: only {}	En standard kan endnu ikke indeholde {}: kun {}

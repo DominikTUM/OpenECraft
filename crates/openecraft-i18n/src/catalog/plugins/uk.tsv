@@ -12,6 +12,7 @@ A page named {} already exists	Сторінка з назвою {} вже існ
 A page needs a name	Сторінці потрібна назва
 A page type key is lower case letters, digits and _: {}	Ключ типу сторінки складається з малих літер, цифр і _: {}
 A page type that connects automatically must be analysed	Тип сторінки з автоматичним з'єднанням має аналізуватися
+A report definition named {} exists already	Визначення звіту з назвою {} уже існує
 A segment cannot be moved below itself	Сегмент не можна перемістити під самого себе
 A segment needs two different nodes	Ділянці потрібні два різні вузли
 A standard cannot hold {} yet: only {}	Стандарт поки не може містити {}: лише {}

@@ -12,6 +12,7 @@ A page named {} already exists	Det finns redan en sida med namnet {}
 A page needs a name	En sida behöver ett namn
 A page type key is lower case letters, digits and _: {}	En sidtypsnyckel består av gemener, siffror och _: {}
 A page type that connects automatically must be analysed	En sidtyp som ansluter automatiskt måste analyseras
+A report definition named {} exists already	Det finns redan en rapportdefinition med namnet {}
 A segment cannot be moved below itself	Ett segment kan inte flyttas under sig självt
 A segment needs two different nodes	Ett avsnitt behöver två olika noder
 A standard cannot hold {} yet: only {}	En standard kan inte innehålla {} ännu: bara {}
