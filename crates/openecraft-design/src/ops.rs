@@ -265,7 +265,7 @@ pub fn new_symbol(prj: &mut Project, page: usize, ctx: &PlaceCtx, def: &SymbolDe
         }
         Func::Terminal => {
             let letter = if letter.is_empty() { "X" } else { letter };
-            s.set_tag(ctx.last_strip.clone().unwrap_or_else(|| format!("{structure}-{letter}1")));
+            s.set_tag(ctx.last_strip.clone().unwrap_or_else(|| prj.allocate_device_tag(Some((page, pos)), &structure, letter)));
             if def.default_label.chars().all(|c| c.is_ascii_digit()) {
                 s.label = next_terminal(prj, &s.tag);
             }
