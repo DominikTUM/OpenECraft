@@ -185,6 +185,8 @@ struct Counted {
     damaged: bool,
     /// The files were written with other drawings since.
     stale: bool,
+    /// It knows the hash of a drawing: "h" for that of `drawn()`.
+    hashes: bool,
 }
 
 impl GraphicsSource for Counted {
@@ -198,6 +200,10 @@ impl GraphicsSource for Counted {
 
     fn holds(&self, _page: u64, _hash: &str) -> bool {
         !self.stale
+    }
+
+    fn file_hash(&self, g: PageGraphics<'_>) -> Option<String> {
+        self.hashes.then(|| if g == drawn().graphics() { "h" } else { "other" }.to_string())
     }
 }
 
@@ -481,6 +487,113 @@ fn the_ids_of_a_page_on_disk_are_renumbered_without_loading_it_for_nothing() {
     assert_eq!(source.loads(), 1);
     assert!(pg.graphics_on_disk().is_none(), "taken for the edit");
     assert_eq!(pg.drawn_ids(), [1, 50, 2, 3]);
+}
+
+/// Plan 3.27 / 3.3 PR 10: the pages an external plugin answers with keep the drawings on disk of
+/// those sent, without loading.
+#[test]
+fn an_answered_page_keeps_the_drawing_on_disk_of_the_page_sent() {
+    let source = Arc::new(Counted { hashes: true, ..Default::default() });
+    let sent = on_disk(&source);
+    let answer = |drawing: bool| {
+        let mut pg = if drawing { drawn() } else { Page { disk: None, ..sent.clone() } };
+        pg.name = "answered".into();
+        pg
+    };
+    // The engineering form: no drawing answered, the one sent is kept.
+    let mut pg = answer(false);
+    assert!(pg.keep_drawing_of(&sent, true));
+    assert!(pg.same_drawing_on_disk(&sent) && pg.graphics_if_loaded().is_none());
+    // The whole form: the drawing answered is the file's by its hash.
+    let mut pg = answer(true);
+    assert!(pg.keep_drawing_of(&sent, false));
+    assert!(pg.same_drawing_on_disk(&sent) && pg.shapes.is_empty());
+    // A drawing changed by the plugin, or none answered in the whole form, stays as answered.
+    let mut pg = answer(true);
+    pg.shapes.push(Shape { id: 9, ..Default::default() });
+    assert!(!pg.keep_drawing_of(&sent, false));
+    assert_eq!(pg.drawn_ids(), [1, 9, 5, 2, 3]);
+    let mut pg = answer(false);
+    assert!(!pg.keep_drawing_of(&sent, false));
+    assert!(pg.graphics_on_disk().is_none() && !pg.has_graphics());
+    // A loaded page sent in the engineering form gets its drawing back.
+    let mut pg = Page { name: "answered".into(), ..Page::default() };
+    assert!(pg.keep_drawing_of(&drawn(), true));
+    assert_eq!(pg.graphics(), drawn().graphics());
+    assert_eq!(source.loads(), 0);
+}
+
+/// The ops of an edit of the engineering of a page on disk (what a command's answer becomes)
+/// load no drawing: the drawn lists of the same file are not copied.
+#[test]
+fn the_ops_of_an_edit_of_the_engineering_load_no_drawing() {
+    let source = Arc::new(Counted::default());
+    let before = crate::model::Project { pages: vec![Page { id: 4, ..on_disk(&source) }], ..Default::default() };
+    let mut after = before.clone();
+    after.pages[0].name = "edited".into();
+    let ops = crate::engine::diff(&before, &after);
+    assert!(!ops.is_empty());
+    let mut done = before.clone();
+    ops.iter().for_each(|op| op.apply(&mut done).unwrap());
+    assert!(done == after);
+    assert_eq!(source.loads(), 0);
+}
+
+/// Review of PR 10: a page an external plugin parked by an option, or took into a new revision,
+/// in its answer in the engineering form keeps the drawing on disk of the page sent; a drawing
+/// answered for a page sent without one is refused.
+#[test]
+fn an_answered_project_keeps_the_drawings_of_pages_moved_into_parked_pages_and_revisions() {
+    use crate::model::options::{Item, ModelOption, Parked};
+    use crate::model::revision::{Revision, Snapshot};
+    let source = Arc::new(Counted::default());
+    let sent = crate::model::Project { pages: vec![Page { id: 4, name: "4".into(), ..on_disk(&source) }], ..Default::default() };
+    let bare = Page { id: 4, name: "4".into(), ..Page::default() };
+    let mut answer = crate::model::Project::default();
+    answer.model_options.options.push(ModelOption { active: false, parked: vec![Parked { page: 0, index: 0, item: Item::Page(Box::new(bare.clone())), order: Vec::new() }], ..Default::default() });
+    answer.revisions.push(Revision { name: "A".into(), pages: Snapshot(Arc::new(vec![bare.clone()])), ..Default::default() });
+    answer.keep_drawings_of(&sent, true).unwrap();
+    let Item::Page(parked) = &answer.model_options.options[0].parked[0].item else { panic!() };
+    assert!(parked.same_drawing_on_disk(&sent.pages[0]));
+    assert!(answer.revisions[0].pages.0[0].same_drawing_on_disk(&sent.pages[0]));
+    assert_eq!(source.loads(), 0);
+    let mut answer = crate::model::Project { pages: vec![Page { shapes: vec![Shape { id: 9, ..Default::default() }], ..bare }], ..Default::default() };
+    assert_eq!(answer.keep_drawings_of(&sent, true), Err("4".to_string()));
+    assert!(answer.keep_drawings_of(&sent, false).is_ok(), "a plugin that gets the drawings may change them");
+}
+
+/// Second review of PR 10: a revision or baseline answered under another name, or one of two of
+/// the same name, keeps the drawings of its own pages, not those of the live pages or of the
+/// other one of its name.
+#[test]
+fn renamed_and_namesake_revisions_and_baselines_keep_their_own_drawings() {
+    use crate::model::compare::{Baseline, Stored};
+    use crate::model::revision::{Revision, Snapshot};
+    let sources: Vec<Arc<Counted>> = (0..5).map(|_| Arc::new(Counted::default())).collect();
+    let page = |i: usize| Page { id: 4, name: "4".into(), ..on_disk(&sources[i]) };
+    let bare = Page { id: 4, name: "4".into(), ..Page::default() };
+    let revision = |name: &str, pg: Page| Revision { name: name.into(), pages: Snapshot(Arc::new(vec![pg])), ..Default::default() };
+    let baseline = |name: &str, pg: Page| Baseline { name: name.into(), project: Stored(Arc::new(crate::model::Project { pages: vec![pg], ..Default::default() })), ..Default::default() };
+    let sent = crate::model::Project {
+        pages: vec![page(0)],
+        revisions: vec![revision("A", page(1)), revision("S", page(2)), revision("S", page(3))],
+        baselines: vec![baseline("Before", page(1)), baseline("Snapshot", page(2)), baseline("Snapshot", page(3))],
+        ..Default::default()
+    };
+    let mut answer = crate::model::Project {
+        pages: vec![bare.clone()],
+        revisions: vec![revision("A1", bare.clone()), revision("S", bare.clone()), revision("S", bare.clone())],
+        baselines: vec![baseline("Before rework", bare.clone()), baseline("Snapshot", bare.clone()), baseline("Snapshot", bare.clone())],
+        ..Default::default()
+    };
+    answer.keep_drawings_of(&sent, true).unwrap();
+    for (i, rev) in answer.revisions.iter().enumerate() {
+        assert!(rev.pages.0[0].same_drawing_on_disk(&sent.revisions[i].pages.0[0]), "revision {i}");
+    }
+    for (i, b) in answer.baselines.iter().enumerate() {
+        assert!(b.project.0.pages[0].same_drawing_on_disk(&sent.baselines[i].project.0.pages[0]), "baseline {i}");
+    }
+    assert!(sources.iter().all(|s| s.loads() == 0));
 }
 
 /// A source whose files hash as the length of the shapes' list (`file_hash`).
