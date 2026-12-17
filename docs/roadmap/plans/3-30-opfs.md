@@ -386,8 +386,153 @@ autosaved project in a project folder on OPFS and moves the project autosaved in
 
 ### Left for the next part of slice 3
 
-- **The editor's own project folders on OPFS**: a `.oecproj` folder opened, saved per operation and its
-  journal written on the mirror (the session with a file system of its own instead of `fsys::native()`,
-  File › Open of a folder into OPFS), the durability barrier awaited where the journal needs it.
+- ~~**The editor's own project folders on OPFS**~~: built, see "As built (slice 3, the editor's project
+  folders)" below; what it left is listed there.
 - **A page test in a browser** (`wasm-bindgen-test` or a test page run by hand) of `move` over a file, of a
-  folder's move, of appends at an offset and of the Web Lock, before the editor's own folders go to OPFS.
+  folder's move, of appends at an offset and of the Web Lock. Still not done: the editor's own folders went to
+  OPFS without it (nothing of them ran in a browser either).
+
+## As built (slice 3, the editor's project folders)
+
+- **The durability barrier** (`FileSystem::barrier`, `FileSystem::durable`): a mark of the changes made so
+  far and whether they are on the disk. The desktop and memory give 0 and true (a flush waits for the disk);
+  `MirrorFs` gives the number of its last change and whether the worker confirmed it, an error once the
+  worker could not make a change (the mirror's `failed`). The worker flushes every handle it wrote at the end
+  of each batch, so a confirmed change is a flushed one, also without a `Flush` of its own.
+- **The journal waits for the worker** (plan 3.26): `Sink::durability` gives the file system of a
+  `FolderSink`; after each flush the writer records the highest line flushed with the mark of the file
+  system, and `Journal::status` (never waits) raises `Status::durable` as the marks are confirmed. Where a
+  flush waits for the disk, `durable` is `synced`. A barrier the worker never reaches is an error of the
+  journal for good (read-only), also for lines appended before the failure: those are not written again,
+  since the mirror refuses every later change until the page loads again; the project in memory keeps them.
+  `Journal::open_inline` is `Journal::open` on the caller's thread for the browser.
+- **The session on any file system** (`Session::replace_in`): the session keeps the file system of its
+  project file (none: the computer's disk) and opens, writes and indexes the folder through it
+  (`ProjectFolderStore::open_in`, `layout::project_key_in`, `FileSystem::is_file`); `session.rs` and
+  `copies.rs` are in the store convention's `STORE_MODULES`, so no std file call or clock is left on that
+  path. A folder on a file system of its own is never told as a copy made by hand (no record of the
+  computer's folders there). `Session::journal(inline)` starts the folder's operation journal: each step of
+  the history's log becomes a line before the folder's files are written (undo and redo with the command
+  `undo` and `redo`); a replacement ends it. A write counts as saved only once the file system confirmed it:
+  `Session::poll_disk` (every frame) marks the state saved, or makes a barrier that failed a save error;
+  `awaiting_disk` tells it, and until then `dirty()` is true, so the title and the guard show the project as
+  not yet saved. `Session::detach_store` shows a folder without writing it.
+- **The folders kept** (`openecraft_panes::browser_projects`): each opened folder has a `MirrorFs` and an
+  `OpfsWorker` of its own, below `/openecraft/projects/<name>-<time>/`; the list is a file per folder in
+  `/openecraft/kept/` (two tabs never write the same file), read at the start without a lock. Opening asks
+  for the folder's Web Lock, then loads it; a copy (`copy_in`) writes the files the browser handed over into
+  the empty folder and its line of the list, then reads the project from the mirror. A tab without the lock
+  reads the folder and opens it read-only (`Event::Opened { read_only }`); a copy into a folder another tab
+  holds is refused. The waits of the autosave folder apply (15 seconds for the lock, 5 minutes for the load).
+  `picked_files` takes the manifest at the top of the folder picked and every file below it but hidden
+  folders (`.git`, `.cache`).
+- **In the editor**: File › Open of a `.oecproj` in the browser asks for its folder (the modal of split
+  projects, with its own sentence), reads it with `FileIo::open_folder` (the directory picker, or the file
+  input with `webkitdirectory`) and copies it in; the project replaces the main one on `replace_project_in`
+  with the mirror, its journal is started inline, and every frame pumps the workers and `poll_disk`. File ›
+  Open project lists the folders kept under the recent projects ("Projects in the browser"); a click asks
+  about unsaved changes first (`Replace::Browser`). A folder opened read-only makes the page editor and the
+  page commands read-only ("Another tab of the browser edits this project – read only"). Another project
+  replacing it closes its worker and lets its lock go. Texts in English, German, French and Spanish.
+- **Tests** (natively, the workers replaced by the disk in memory of the autosave tests): the barrier of the
+  mirror; a journal line on the mirror durable only after the worker confirmed its flush, and read-only after
+  a failure; `Journal::open_inline` going on after the folder's numbers; the session saving a folder in
+  memory per operation, on the mirror saved only after the worker confirmed it and a save error after its
+  failure, journaling a line per step with `undo`, and a detached folder not written; the folders kept: the
+  files picked, a copy opened with its lock and listed for the next page and opened again from the disk, a
+  tab without the lock opening read-only and refused a copy, the session's saves and journal reaching the
+  disk through the worker, a folder that cannot be read.
+- **Not run in a browser**: nothing of this part ran in a browser (no driver on the machine it was built
+  on): the folder picker and the copy, the Web Lock between two tabs, the start of a worker per folder, the
+  list on File › Open project, the read-only tab, the title while the worker has not confirmed a write.
+
+### As built (the review of the editor's project folders)
+
+- **An undo back to the saved state while a write waits for the worker** is written too: the session
+  skips a write only when the folder holds the state already (the last write, confirmed or not), not
+  when the state is the last one saved; `dirty()` is true while a write waits for its file system, and
+  the status bar says *Saving…* then (`Session::awaiting_disk`).
+- **A folder copied in counts as saved once the worker made its files** (`Opened::copied`,
+  `Session::await_disk`), and its line of the list is written only then, so a folder listed is whole on
+  the disk; a list that could not be read is asked for once more for it, so a copy made before the list
+  answered is listed all the same.
+- **The folder open in the tab, opened again from the list**, is read from its mirror under the lock
+  the tab holds instead of asking a new worker for that lock (which waited for it and opened the folder
+  read only).
+- **Save on a kept folder** downloads nothing (it is saved on every change); a download (*Save as*)
+  leaves the folder: the session drops its file system and journal (`Session::attach_store` without a
+  folder), the worker lets the lock go, and a read-only tab is read only no more.
+- **A read-only tab** runs no edit of the project data a viewer of a shared project may not run (new
+  terminal strip, formats, delete completely, exchange connection ends, rename cable, copying into it):
+  `App::view_only`.
+- **Not changed**: a `.oecproj` picked with a writable handle is copied in too. Before this part the
+  browser opened no `.oecproj` folder (`open_folder_target` reads split projects, `.oecp`, which still
+  write back to their folder); the copy leaves the original as it is, so the upgrade question, which
+  is about keeping the original, is not asked. The list on *File › Open project* is content of that
+  page, as the recent projects are, not a command of its own (left below).
+- **Tests** (natively, the workers on the disk in memory, a worker with the browser's Web Locks between
+  tabs and one slower than the page): the undo written and unsaved until confirmed; the copy saved and
+  listed only after the worker made it; a copy listed although the list failed; the open folder opened
+  again stays editable while another tab still opens it read only; a folder saved elsewhere leaving its
+  journal; Save on a kept folder; the commands of a read-only tab. **Not run in a browser**: all of it,
+  as above, and the *Saving…* of the status bar.
+
+### As built (the second review of the editor's project folders)
+
+- **A read-only tab writes nothing**: `App::replace_project_in` takes `read_only` and detaches the
+  folder's saves before any edit; the links of PLC parts made on opening are not made there (a view
+  takes no edit, and the project opens saved). A folder opened without its lock never hands its mirror
+  to the worker either, not even when it is closed (`Folder::writes`).
+- **The folder open in the tab, opened again**, waits for the changes of the session before that its
+  worker has not confirmed (`Opened::written`, the mirror's barrier; was `Opened::copied`), so a slow or
+  failing write is not shown as saved.
+- **A folder closed or replaced** while its worker has not made its last changes is kept, with its lock,
+  until the worker did (`BrowserProjects::closing`); a failure of them is told once
+  (`BrowserProjects::take_failures`, *The changes could not be saved*). Opened again meanwhile, it is
+  open once more under the lock it still holds.
+- **A write awaited that fails** leaves the project unsaved at any state (`Session::poll_disk` drops
+  the saved state): the folder lacks a write that was marked saved before it.
+- **`Session::await_disk` keeps the later mark** of a write the session made before (the links made on
+  opening a folder copied in).
+- **The read-only flag belongs to the main project**: `App::view_only` is about the project in front, so
+  the project of another window stays editable; copying into the main project and editing its formats
+  check `App::main_view_only`.
+- **Save in the unsaved-changes question** waits for the worker of a kept folder
+  (`App::saves_under_way`), then runs the action.
+- **Tests** (natively, as before): the read-only opening without a step or a write; another window
+  editable; the question waiting for the worker; the earlier mark; a failed awaited write; a read-only
+  mirror never sent; the folder opened again waiting for its worker and told its failure; a folder
+  replaced keeping its lock and telling its failure. **Not run in a browser**: all of it.
+
+### As built (on master, the third review of the editor's project folders)
+
+- **Folds** (#782): a kept folder gets the files of an edit with a fold, as on the desktop, and its line of the
+  journal at once. The journal starts by itself with the folder (inline on a file system of its own), so
+  `Session::journal` is gone. A fold counts as saved once its changes are confirmed; a change the worker could
+  not make ends the folds of the folder (the mirror refuses every later one), and *File › Save* downloads the
+  project then.
+- **The folder open before is folded before the next one opens**: its worker goes with the opening, and a later
+  fold would have reached a mirror nobody reads. What is folded is handed to the worker in the same frame.
+- **Nothing waits in the browser**: the lock of the library history and a fold are tried once on a file system
+  of its own (`thread::sleep` panics on `wasm32-unknown-unknown`).
+- **No open cache and no daily backup** in a kept folder (`ProjectFolderStore::without_copies`), as for the
+  autosave: the cache until `lastModified` is checked in browsers. A copy leaves out what git ignores in a
+  project folder (`journal/`, `output/`, `backup.oecz`).
+- **Removing a kept folder** (`BrowserProjects::remove`): asked about first, under the lock of the folder, so one
+  open here or in another tab stays; its line of the list goes last.
+
+### Left after the editor's project folders
+
+- **Reopening at the start**: a project of OPFS restored by the autosave keeps its file name but is not
+  opened on its mirror again; *File › Settings › On startup* and the recent list do not reopen it.
+- **Saving a kept folder back** to the folder it came from (a download as an archive works today).
+- **A copy cut short** (the page closed, the quota reached) leaves an unlisted folder below
+  `/openecraft/projects`; nothing removes it yet.
+- **A command** of its own for the list (it sits on File › Open project as the recent projects do).
+- **The journal's replay** (3.26 PR 3): a page closed before the fold (up to 2 seconds after the last edit, 10
+  while edits keep coming) leaves these edits in the journal only.
+- **A worker shared** by the folders of a page instead of one per folder, and the mirror of a folder closed
+  dropped from memory.
+- **A read-only tab and the assistant**: the assistant's and the MCP endpoint's commands still change the
+  project of a read-only tab (only the commands of the editor are off there); their changes stay unsaved.
+- **A copy of an older format** is converted in the copy without a note of it (the original stays as it is).

@@ -262,7 +262,14 @@ archivo; un proyecto que una versión anterior guardaba en IndexedDB se traslada
 vez. Una segunda pestaña del editor empieza con el proyecto de la carpeta y, como un
 navegador sin ese sistema de archivos o que no puede mover sus archivos, conserva sus
 copias en IndexedDB; el siguiente inicio restaura la copia modificada en último lugar, y
-una carpeta que la página no pudo leer conserva su proyecto.
+una carpeta que la página no pudo leer conserva su proyecto. *Archivo › Abrir* de una carpeta
+de proyecto (`.oecproj`) pide su carpeta y guarda una copia en ese sistema de archivos, donde
+se guarda con cada cambio como en el escritorio y se escribe su diario de operaciones;
+*Archivo › Abrir proyecto* lista las carpetas guardadas, para volver a abrirlas. Una carpeta
+que otra pestaña edita se abre allí en solo lectura. La carpeta de su equipo queda como está:
+*Archivo › Guardar como…* descarga el proyecto con los cambios hechos en el navegador, y abrir
+la carpeta otra vez crea una copia nueva sin ellos. La lista también quita una copia con sus
+cambios, lo que no se puede deshacer; hágalo en un equipo que otros también usan.
 
 ### Aviso legal de un editor web
 

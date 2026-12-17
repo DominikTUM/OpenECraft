@@ -261,7 +261,15 @@ frühere Version in IndexedDB hielt, zieht einmal dorthin um. Ein zweiter Tab de
 beginnt mit dem Projekt des Ordners und hält seine Sicherungen, wie ein Browser ohne
 dieses Dateisystem oder ohne Verschieben seiner Dateien, in IndexedDB; der nächste Start
 stellt die zuletzt geänderte Kopie wieder her, und ein Ordner, den die Seite nicht lesen
-konnte, behält sein Projekt.
+konnte, behält sein Projekt. *Datei › Öffnen* eines Projektordners (`.oecproj`) fragt nach
+seinem Ordner und behält eine Kopie davon in diesem Dateisystem, wo sie wie auf dem Desktop
+bei jeder Änderung gespeichert und ihr Operationsjournal geschrieben wird; *Datei › Projekt
+öffnen* listet die aufbewahrten Ordner, um sie wieder zu öffnen. Ein Ordner, den ein anderer
+Tab bearbeitet, öffnet sich dort schreibgeschützt. Der Ordner auf Ihrem Computer bleibt, wie er
+ist: *Datei › Speichern unter…* lädt das Projekt mit den Änderungen aus dem Browser herunter, und
+den Ordner noch einmal zu öffnen legt eine neue Kopie ohne sie an. Die Liste entfernt eine Kopie
+auch mit ihren Änderungen, was nicht rückgängig gemacht werden kann; tun Sie das auf einem
+Computer, den auch andere benutzen.
 
 ### Impressum eines Web-Editors
 
