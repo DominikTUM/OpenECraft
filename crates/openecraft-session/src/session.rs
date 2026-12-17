@@ -7,7 +7,7 @@ use openecraft_core::store::journal::{self, Journal};
 use openecraft_core::store::parts_index::{Narrowing, PartsIndex};
 use openecraft_core::fsys::Fs;
 use openecraft_core::store::history::Writer;
-use openecraft_core::store::{fold, layout, ProjectFolderStore, ProjectStore};
+use openecraft_core::store::{cache, fold, layout, ProjectFolderStore, ProjectStore};
 use openecraft_api::{Check, Plugins, Report, ReportList, Told};
 use openecraft_core::analysis::{self, Analysis, QueryDb, Issue, Progress, Step};
 use openecraft_core::engine::{EngineError, Object, Op, TypedOp};
@@ -321,6 +321,16 @@ pub struct Session {
     save_error: Option<String>,
     /// Files of the folder another program changed that a write would have replaced.
     store_foreign: usize,
+    /// When the open cache of the folder was last handed over (milliseconds of
+    /// `uuid::now_ms`): after a commit at most once a minute.
+    cache_written: Option<u64>,
+    /// The folder a commit wrote since its open cache was last handed over: its write is
+    /// handed over by a later commit, when the project goes to another file or is closed,
+    /// or at the close; with the file name of the folder.
+    cache_due: Option<(String, layout::CacheRefresh)>,
+    /// Who writes the open cache of the folder: none, the writer of the process (tests: a
+    /// held one).
+    pub cache_writer: Option<cache::Writer>,
     /// The revision lines of the library items this session's writes of the project folder
     /// make (`store::history`): one writer per open project.
     pub writer: Writer,
@@ -502,6 +512,9 @@ type Routed = Arc<Mutex<Option<Result<QueryDb, ()>>>>;
 /// Where a build in the background starts.
 const STARTED: Progress = Progress { step: Step::Netlists, done: 0, total: 0 };
 
+/// Milliseconds between two writes of the open cache of a project folder after commits.
+const CACHE_EVERY: u64 = 60_000;
+
 struct Built {
     progress: Progress,
     result: Option<Result<(Analysis, QueryDb), ()>>,
@@ -592,6 +605,9 @@ impl Session {
             stored_checked: false,
             save_error: None,
             store_foreign: 0,
+            cache_written: None,
+            cache_due: None,
+            cache_writer: None,
             writer: editor_writer(),
             replaced: true,
             opening: None,
@@ -911,6 +927,7 @@ impl Session {
         self.unfolded_since = None;
         self.unconfirmed = None;
         self.lost = false;
+        self.settle_cache();
         self.raise = Raise { agreed: self.raise.agreed, ..Raise::default() };
     }
 
@@ -963,6 +980,55 @@ impl Session {
         self.stored = Some(base);
         let folder = self.file_name.as_deref().map(std::path::PathBuf::from).filter(|f| layout::is_manifest(f));
         self.attach_journal(folder);
+    }
+
+    /// The project was attached to its file anew: the commits of another folder before
+    /// (replaced, File › Save as) still reach its cache; those of the same folder, read or
+    /// saved again, are in the cache that read or save writes.
+    fn settle_cache(&mut self) {
+        if self.cache_due.as_ref().is_some_and(|(of, _)| self.file_name.as_deref() != Some(of.as_str())) {
+            self.hand_over_cache();
+        }
+        self.cache_written = None;
+        self.cache_due = None;
+    }
+
+    /// Hands the write of the open cache of the folder (`store::cache`) to the writer of the
+    /// process: the folder as the commits left it, never an edit not written
+    /// (`ProjectFolder::refresh_cache`), at most once a minute ([`CACHE_EVERY`]; a clock set
+    /// back since the last does not hold it back); a commit within the minute is written by
+    /// a later one, when the project goes to another file or is closed
+    /// ([`Session::close_cache`]), or at the close ([`Session::closing_cache_write`]).
+    fn write_open_cache(&mut self, store: &ProjectFolderStore) {
+        let now = openecraft_core::uuid::now_ms();
+        let Some(file) = self.file_name.clone() else { return };
+        self.cache_due = Some((file, store.cache_refresh()));
+        if self.cache_written.is_some_and(|at| now.checked_sub(at).is_some_and(|since| since < CACHE_EVERY)) {
+            return;
+        }
+        self.hand_over_cache();
+        self.cache_written = Some(now);
+    }
+
+    /// The project is closed (its window, the session dropped): the write of the open cache
+    /// its commits left due is handed to the writer.
+    pub fn close_cache(&mut self) {
+        self.hand_over_cache();
+    }
+
+    /// Hands the write of the open cache a commit left due to the writer.
+    fn hand_over_cache(&mut self) {
+        if let Some(write) = self.cache_due.take().and_then(|(_, due)| due.write()) {
+            cache::submit_to(self.cache_writer.as_ref(), write);
+        }
+    }
+
+    /// The write of the open cache of the folder at the close of the project, when a commit
+    /// wrote the folder since its cache was last handed over; none without a folder. Reads
+    /// no file: the folder is the one of the commit. Run it beside the window
+    /// ([`cache::Write::run`]): it is the last, and stops the writes before it.
+    pub fn closing_cache_write(&self) -> Option<cache::Write> {
+        self.cache_due.as_ref()?.1.write()
     }
 
     /// The project is saved per operation: it has a folder.
@@ -1213,10 +1279,10 @@ impl Session {
                 Some(set) if !stale => store.touched(base, committed, set)?,
                 _ => store.changes(Some(base), committed, stale)?,
             };
-            store.commit_folded(&changes, seq, &retry, Some(writer))
+            store.commit_folded(&changes, seq, &retry, Some(writer)).map(|saved| (store, saved))
         };
         match folder.map_err(fold::Stopped::from).and_then(write) {
-            Ok(saved) => {
+            Ok((store, saved)) => {
                 self.store_writes += 1;
                 self.stored = Some(committed.clone());
                 self.folded_rev = Some(self.history.rev);
@@ -1231,6 +1297,7 @@ impl Session {
                 let fs = self.file_system();
                 self.unconfirmed = Some((self.history.state(), fs.barrier()));
                 self.poll_disk();
+                self.write_open_cache(&store);
                 if let (Some(journal), Some(seq), Some(dir)) = (&self.journal, seq, manifest.parent()) {
                     journal::drop_folded(&*fs, dir, journal.client(), journal.session(), seq);
                 }

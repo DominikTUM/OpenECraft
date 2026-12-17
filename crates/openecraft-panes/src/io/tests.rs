@@ -379,6 +379,16 @@ fn a_project_folder_read_to_compare_or_insert_keeps_no_open_cache() {
 }
 
 #[test]
+fn a_project_folder_is_read_beside_the_window_and_a_file_at_once() {
+    let dir = temp_dir("io-beside");
+    let manifest = dir.join("plant").join("Plant.oecproj");
+    ProjectFolder::create_at(&manifest, &demo_project()).unwrap();
+    assert!(reads_beside(&manifest.display().to_string()));
+    assert!(!reads_beside(&dir.join("plant.oec").display().to_string()));
+    assert!(!reads_beside("drawing.dxf"));
+}
+
+#[test]
 fn a_save_in_the_editor_names_the_editor_whatever_the_last_step_was() {
     let dir = temp_dir("io-save-writer");
     let mut prj = demo_project();
