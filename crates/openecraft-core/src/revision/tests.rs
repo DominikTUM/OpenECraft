@@ -407,6 +407,14 @@ fn regions_added_moved_and_removed_are_listed_one_by_one() {
     assert!(changes.contains(&(102, ChangeKind::Added, "Yard".into())));
 }
 
+#[test]
+fn a_symbol_made_a_further_placement_says_so() {
+    let o = SymbolInst { sym: "sl_cb".into(), tag: "-Q1".into(), ..Default::default() };
+    let n = SymbolInst { function: 100, ..o.clone() };
+    let d = symbol_details(&o, &n);
+    assert_eq!(d.iter().map(|d| (d.field, d.old.as_str(), d.new.as_str())).collect::<Vec<_>>(), [("Further placement of", "", "#100")]);
+}
+
 /// A folder whose graphics files cannot be read.
 struct Damaged;
 
