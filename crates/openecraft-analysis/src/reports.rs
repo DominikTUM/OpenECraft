@@ -43,7 +43,6 @@ pub fn table(prj: &Project, an: &Analysis, kind: ReportKind) -> Table {
         ReportKind::PinConnections => diagrams::pin_connections(prj, conns),
         ReportKind::ConnectionList => connection_list(prj, conns),
         ReportKind::DeviceConnections => diagrams::device_connections(prj, idx, conns),
-        ReportKind::PlcAssignment => plc_list(prj, netlist),
         ReportKind::RevisionOverview => revision_overview(prj),
         ReportKind::PotentialList => potential_list(prj, netlist),
         ReportKind::PanelWiring => panel_wiring(prj, &an.wiring, &an.open_wires),
@@ -59,10 +58,8 @@ pub fn table(prj: &Project, an: &Analysis, kind: ReportKind) -> Table {
         ReportKind::TemperatureRise => openecraft_core::climate::rise::table(prj),
         ReportKind::Marking => marking_report(&openecraft_core::marking::markers(prj, idx, conns)),
         ReportKind::HoseList => hose_list(prj, open),
-        ReportKind::PctLoops => pct_loops(prj, idx),
         ReportKind::FluidNetlist => fluid_reports::netlist(prj, open),
         ReportKind::HoseConfiguration => fluid_reports::configuration(prj, open),
-        ReportKind::TubingList => fluid_reports::tubing(prj, open),
         ReportKind::FluidDeviceGroups => fluid_reports::groups(prj, idx),
         ReportKind::ElectroFluid => fluid_reports::electro_fluid(prj, idx),
         ReportKind::RoutingList => routing_list(prj, &an.routing),
@@ -88,6 +85,7 @@ pub fn table(prj: &Project, an: &Analysis, kind: ReportKind) -> Table {
         ReportKind::BoardOverview => electrical_reports::board_overview(prj, an),
         ReportKind::CopperBars => copper_bars(prj),
         ReportKind::AssemblyRatings => openecraft_core::assembly::plate(prj, netlist, conns),
+        k @ (ReportKind::PlcAssignment | ReportKind::TubingList | ReportKind::PctLoops) => crate::report_def::run(prj, an, &crate::report_def::shipped(k).unwrap()).unwrap_or_else(crate::report_def::error_table),
     }
 }
 
@@ -102,7 +100,17 @@ pub fn builtin() -> Vec<Report> {
     ReportKind::ALL
         .into_iter()
         .map(|k| {
-            let (areas, reads) = reads(k).unzip();
+            // A shipped definition declares its reads as a project definition does.
+            let (areas, reads, key) = match crate::report_def::shipped(k) {
+                Some(d) => {
+                    let (reads, areas, key) = crate::report_def::declared(&d, None);
+                    (areas, Some(reads), Some(key))
+                }
+                None => {
+                    let (areas, reads) = reads(k).unzip();
+                    (areas.unwrap_or_default(), reads, None)
+                }
+            };
             Report {
                 name: k.name().into(),
                 title: Text::Borrowed(k.title_key()),
@@ -110,9 +118,9 @@ pub fn builtin() -> Vec<Report> {
                 run: Arc::new(move |prj, an| Ok(table(prj, an, k))),
                 reads,
                 // A property a report shows with the project information can show a setting through its format.
-                stamp: areas.as_ref().is_some_and(|a| a.contains(&Area::Info)).then(|| Arc::new(openecraft_core::settings::stamp) as Arc<StampFn>),
-                areas: areas.unwrap_or_default(),
-                key: None,
+                stamp: areas.contains(&Area::Info).then(|| Arc::new(openecraft_core::settings::stamp) as Arc<StampFn>),
+                areas,
+                key,
             }
         })
         .collect()
@@ -519,22 +527,6 @@ fn bundle_list(r: &openecraft_core::routing3d::Routing) -> Table {
             ],
             None,
         );
-    }
-    t
-}
-
-fn pct_loops(prj: &Project, idx: &Index) -> Table {
-    let mut t = Table::with_widths(&[
-        (tr_const!("PCT loop"), 0.6),
-        (tr_const!("Description"), 1.6),
-        (tr_const!("Functions"), 0.9),
-        (tr_const!("Measured variable"), 0.9),
-        (tr_const!("Range"), 0.9),
-        (tr_const!("Devices"), 1.3),
-        (tr_const!("Status"), 0.9),
-    ]);
-    for l in openecraft_core::process::loops(prj, idx) {
-        t.push(pct_loop_cells(&l).into(), l.target);
     }
     t
 }
@@ -1230,21 +1222,6 @@ fn cable_diagram(prj: &Project, conns: &[Connection]) -> Table {
                 );
             }
         }
-    }
-    t
-}
-
-fn plc_list(prj: &Project, nl: &Netlist) -> Table {
-    let mut t = Table::with_widths(&[
-        (tr_const!("PLC card"), 1.0),
-        (tr_const!("Address"), 1.0),
-        (tr_const!("Type"), 0.8),
-        (tr_const!("Function text"), 2.5),
-        (tr_const!("Connected to"), 3.0),
-        (tr_const!("Location"), 0.8),
-    ]);
-    for p in openecraft_core::plc::points(prj, nl) {
-        t.push(plc_cells(&p).into(), Some((p.page, p.id)));
     }
     t
 }

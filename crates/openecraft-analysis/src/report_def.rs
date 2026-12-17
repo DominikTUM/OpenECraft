@@ -27,6 +27,9 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
+mod shipped;
+pub use shipped::shipped;
+
 /// What every definition reads of the project: the pages, the rest and the information (`project.*`).
 const PROJECT: [Area; 3] = [Area::Pages, Area::Rest, Area::Info];
 
@@ -56,6 +59,20 @@ fn key_of(def: &ReportDef, step: Option<&StepReads>) -> u64 {
     h.finish()
 }
 
+/// The reads, areas and key ([`Report::key`]) of a definition and its declared code step (`None`: no step), as the
+/// definitions of a project and the shipped ones declare them.
+pub(crate) fn declared(def: &ReportDef, step: Option<StepReads>) -> (Arc<ReadsFn>, Vec<Area>, u64) {
+    let (def, key) = (def.clone(), key_of(def, step.as_ref()));
+    let mut areas = areas(&def);
+    for a in step.iter().flat_map(|s| &s.areas) {
+        if !areas.contains(a) {
+            areas.push(*a);
+        }
+    }
+    let reads: Arc<ReadsFn> = Arc::new(move |rd: &Reader| Ok(run_stepped(rd, &def, step.as_ref()).unwrap_or_else(error_table)));
+    (reads, areas, key)
+}
+
 /// The report definitions of a project as reports named by them, for
 /// [`openecraft_core::ext::Registry::report_source`]; `steps` are the code steps they may
 /// name. `run` looks its definition up by name in the project it runs on, so a later version of
@@ -75,17 +92,7 @@ pub fn reports(prj: &Project, steps: &ReportSteps) -> Vec<Report> {
             let (name, steps) = (d.name.clone(), steps.clone());
             let title = if d.title.is_empty() { d.name.clone() } else { d.title.clone() };
             let step = steps.get(&d.code).and_then(|s| s.reads.clone());
-            let declared = (d.unknown().is_none() && (d.code.is_empty() || step.is_some())).then(|| {
-                let (def, key) = (d.clone(), key_of(d, step.as_ref()));
-                let mut areas = areas(d);
-                for a in step.iter().flat_map(|s| &s.areas) {
-                    if !areas.contains(a) {
-                        areas.push(*a);
-                    }
-                }
-                let reads: Arc<ReadsFn> = Arc::new(move |rd: &Reader| Ok(run_stepped(rd, &def, step.as_ref()).unwrap_or_else(error_table)));
-                (reads, areas, key)
-            });
+            let declared = (d.unknown().is_none() && (d.code.is_empty() || step.is_some())).then(|| declared(d, step));
             Report {
                 name: d.name.clone(),
                 title: Text::Owned(title),
@@ -108,7 +115,7 @@ pub fn reports(prj: &Project, steps: &ReportSteps) -> Vec<Report> {
 }
 
 /// The table of a definition that does not run.
-fn error_table(error: String) -> Table {
+pub(crate) fn error_table(error: String) -> Table {
     let mut t = Table::new([tr_const!("Error")]);
     t.push(vec![error], None);
     t.failed = true;
@@ -533,7 +540,7 @@ impl DerivedRows {
         let rows = fluid::tubing(prj, &fluid::hoses(prj, open))
             .iter()
             .map(|m| {
-                let [line, size, medium, part, _, _, _, fittings] = crate::reports::tubing_cells(m);
+                let [line, size, medium, part, _, length_text, _, fittings] = crate::reports::tubing_cells(m);
                 let values = vec![
                     text_value(&line),
                     text_value(m.line.code()),
@@ -543,6 +550,7 @@ impl DerivedRows {
                     text_value(&part),
                     Value::Num(m.pieces as f64),
                     measured(m.length, UnitGroup::Length, "m"),
+                    text_value(&length_text),
                     Value::Num(m.bends as f64),
                     text_value(&fittings),
                 ];

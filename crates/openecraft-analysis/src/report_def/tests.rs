@@ -543,7 +543,8 @@ fn a_cancelled_run_stops_and_a_check_reads_no_rows() {
     }
 }
 
-/// The potential list as a definition over the nets of the analysis.
+/// The potential list as a definition over the nets of the analysis (not shipped: a long
+/// `connection_points` value would exceed the formula's value limit).
 fn potential_list() -> ReportDef {
     ReportDef {
         name: "potential_list".into(),
@@ -564,6 +565,7 @@ fn potential_list() -> ReportDef {
 
 #[test]
 fn the_potential_list_runs_from_a_definition_equal_to_its_function() {
+    assert!(shipped(ReportKind::PotentialList).is_none(), "the potential list keeps its function");
     assert!(assert_same(&potential_list(), ReportKind::PotentialList) > 0, "some project has a potential");
 }
 
@@ -630,37 +632,88 @@ fn the_data_of_a_net_sorts_by_its_value_and_filters_the_same_in_every_language()
     }
 }
 
-/// The PLC assignment as a definition over the PLC channels of the analysis.
-fn plc_assignment() -> ReportDef {
-    ReportDef {
-        name: "plc_assignment".into(),
-        root: ReportRoot::PlcChannel,
-        columns: vec![
-            col("PLC card", "card", 1.0),
-            col("Address", "address", 1.0),
-            col("Type", "type", 0.8),
-            col("Function text", "function_text", 2.5),
-            col("Connected to", "connected", 3.0),
-            col("Location", "location", 0.8),
-        ],
-        ..ReportDef::default()
+/// The table a shipped definition has to give: that of the report function it replaced, from the same cells.
+fn expected(prj: &Project, an: &Analysis, k: ReportKind) -> Table {
+    use crate::reports::{pct_loop_cells, plc_cells, tubing_cells};
+    match k {
+        ReportKind::PlcAssignment => {
+            let mut t = Table::with_widths(&[("PLC card", 1.0), ("Address", 1.0), ("Type", 0.8), ("Function text", 2.5), ("Connected to", 3.0), ("Location", 0.8)]);
+            openecraft_core::plc::points(prj, &an.netlist).iter().for_each(|p| t.push(plc_cells(p).into(), Some((p.page, p.id))));
+            t
+        }
+        ReportKind::TubingList => {
+            let mut t = Table::with_widths(&[("Type", 0.6), ("Nominal size", 0.7), ("Medium", 1.0), ("Part", 1.1), ("Pieces", 0.5), ("Total length (m)", 0.8), ("Bends", 0.5), ("Fittings", 2.2)]);
+            fluid::tubing(prj, &fluid::hoses(prj, &an.open)).iter().for_each(|m| t.push(tubing_cells(m).into(), None));
+            t
+        }
+        ReportKind::PctLoops => {
+            let mut t = Table::with_widths(&[("PCT loop", 0.6), ("Description", 1.6), ("Functions", 0.9), ("Measured variable", 0.9), ("Range", 0.9), ("Devices", 1.3), ("Status", 0.9)]);
+            process::loops(prj, &an.index).iter().for_each(|l| t.push(pct_loop_cells(l).into(), l.target));
+            t
+        }
+        _ => panic!("{k:?} is shipped: write down its table here"),
     }
 }
 
+/// A project whose tubing and PCT loops have values that a format could show in another way than they were typed.
+fn typed_values() -> Project {
+    use openecraft_core::process::PctLoop;
+    let mut prj = openecraft_core::sample::example("pneumatic_press").unwrap();
+    prj.fluid.allowance = 0.0;
+    let values = [("8 mm", 1.005), ("DN25", 0.0), ("1.20 mm", 0.093_75), ("08", 12.3), ("1/4\"", 0.005), ("", 100.3)];
+    for (i, w) in prj.pages.iter_mut().flat_map(|p| p.wires.iter_mut()).enumerate() {
+        let (size, length) = values[i % values.len()];
+        (w.cross_section, w.length) = (size.into(), length);
+    }
+    let one = |name: &str, range: &str, devices: &[&str]| PctLoop { name: name.into(), range: range.into(), devices: devices.iter().map(|d| d.to_string()).collect(), ..Default::default() };
+    prj.pct_loops.extend([one("1.20", "4.20 mA", &["-B1", "-B10", "-B2"]), one("007", "1000", &["", "-B1"]), one("true", "", &[])]);
+    prj
+}
+
+/// The guard of the shipped definitions, which run instead of their report functions: each is named
+/// as its report, gives the table of that function on the demo, every example and [`typed_values`] in English and
+/// in German, has rows on some project and declares its reads in the built-in reports.
 #[test]
-fn the_plc_assignment_runs_from_a_definition_equal_to_its_function() {
-    assert!(assert_same(&plc_assignment(), ReportKind::PlcAssignment) > 0, "some project has a PLC channel");
+fn every_shipped_definition_gives_the_table_of_its_function_and_declares_its_reads() {
+    use openecraft_i18n::{with_lang, Lang};
+    let projects: Vec<(Project, Analysis)> = [demo_project(), typed_values()].into_iter().chain(EXAMPLES.iter().map(|e| (e.build)())).map(|p| {
+        let an = Analysis::build(&p);
+        (p, an)
+    }).collect();
+    let builtin = crate::reports::builtin();
+    let mut shipped_kinds = 0;
+    for k in ReportKind::ALL {
+        let Some(def) = shipped(k) else { continue };
+        shipped_kinds += 1;
+        assert_eq!(def.name, k.name());
+        let mut rows = 0;
+        for lang in [Lang::En, Lang::De] {
+            with_lang(lang, || {
+                for (prj, an) in &projects {
+                    let t = run(prj, an, &def).unwrap_or_else(|e| panic!("{}: {e}", k.name()));
+                    assert_eq!(t, expected(prj, an, k), "{} in {}, {lang:?}", k.name(), prj.info.name);
+                    assert_eq!(table(prj, an, k), t, "{}", k.name());
+                    rows += t.rows.len();
+                }
+            });
+        }
+        assert!(rows > 0, "{}: some project has rows", k.name());
+        let r = builtin.iter().find(|r| r.name == k.name()).unwrap();
+        assert!(r.reads.is_some() && r.key.is_some(), "{}", k.name());
+        assert_eq!(r.areas, areas(&def), "{}", k.name());
+    }
+    assert!(shipped_kinds >= 3);
 }
 
 #[test]
 fn a_plc_root_runs_alone_as_with_its_analysis_and_refuses_unknown_names() {
     let prj = demo_project();
     let an = Analysis::build(&prj);
-    let def = ReportDef { columns: vec![col("Address", "plc.address", 1.0), col("Symbolic", "symbolic", 1.0)], ..plc_assignment() };
+    let def = ReportDef { columns: vec![col("Address", "plc.address", 1.0), col("Symbolic", "symbolic", 1.0)], ..shipped(ReportKind::PlcAssignment).unwrap() };
     let alone = run_alone(&prj, &def).unwrap();
     assert!(!alone.rows.is_empty(), "the demo has PLC channels");
     assert_eq!(alone.rows, run(&prj, &an, &def).unwrap().rows);
-    assert_eq!(alone.targets, table(&prj, &an, ReportKind::PlcAssignment).targets, "a row leads to its symbol");
+    assert_eq!(alone.targets, expected(&prj, &an, ReportKind::PlcAssignment).targets, "a row leads to its symbol");
     let rows = DerivedRows::of(&prj, &an, &ReportRoot::PlcChannel).unwrap();
     let channel = Object::Derived(DerivedKind::PlcChannel, 0);
     let read = |obj: &Object, text: &str| evaluate_text_in(&prj, Some(&rows), obj, text).unwrap().value;
@@ -702,7 +755,7 @@ fn a_plc_channel_names_its_controller_and_its_numbers_filter_and_sort_as_numbers
     assert!(byte < 9, "the second card has several points");
     let an = Analysis::build(&prj);
     let cell = |filter: &str, formats: [&str; 4]| {
-        let def = ReportDef { filter: filter.into(), columns: formats.map(|f| col("X", f, 1.0)).to_vec(), sorts: vec![ReportSort { format: "byte".into(), descending: true }], ..plc_assignment() };
+        let def = ReportDef { filter: filter.into(), columns: formats.map(|f| col("X", f, 1.0)).to_vec(), sorts: vec![ReportSort { format: "byte".into(), descending: true }], ..shipped(ReportKind::PlcAssignment).unwrap() };
         run(&prj, &an, &def).unwrap().rows
     };
     let second = cell("controller = \"CPU 2\"", ["card", "station", "slot", "address"]);
@@ -718,7 +771,7 @@ fn a_plc_channel_names_its_controller_and_its_numbers_filter_and_sort_as_numbers
 fn an_unconnected_plc_channel_is_a_row_and_one_on_a_page_outside_the_analysis_is_none() {
     use openecraft_core::model::page_types::PageType;
     let mut prj = demo_project();
-    let (page, id) = run_alone(&prj, &plc_assignment()).unwrap().targets[0].expect("the demo has PLC channels");
+    let (page, id) = run_alone(&prj, &shipped(ReportKind::PlcAssignment).unwrap()).unwrap().targets[0].expect("the demo has PLC channels");
     let mut copy = prj.pages[page].symbols.iter().find(|s| s.id == id).unwrap().clone();
     copy.id = prj.new_id();
     copy.label = "I77.0".into();
@@ -726,10 +779,10 @@ fn an_unconnected_plc_channel_is_a_row_and_one_on_a_page_outside_the_analysis_is
     (spare.id, spare.name) = (prj.new_id(), "spare".into());
     (spare.symbols, spare.wires) = (vec![copy], Vec::new());
     prj.pages.push(spare);
-    let unused = ReportDef { filter: "connected = \"\" and address = \"I77.0\"".into(), ..plc_assignment() };
+    let unused = ReportDef { filter: "connected = \"\" and address = \"I77.0\"".into(), ..shipped(ReportKind::PlcAssignment).unwrap() };
     let rows = |prj: &Project| {
         let an = Analysis::build(prj);
-        assert_eq!(run(prj, &an, &plc_assignment()).unwrap().rows, table(prj, &an, ReportKind::PlcAssignment).rows);
+        assert_eq!(table(prj, &an, ReportKind::PlcAssignment), expected(prj, &an, ReportKind::PlcAssignment));
         run(prj, &an, &unused).unwrap().rows.len()
     };
     assert_eq!(rows(&prj), 1, "a channel without a connection");
@@ -788,28 +841,24 @@ fn the_total_of_a_hose_definition_is_the_total_of_the_hose_list() {
     assert!(totals > 0, "some project has hoses with lengths");
 }
 
-/// The tubing list as a definition over its rows.
-fn tubing_list() -> ReportDef {
-    ReportDef {
-        name: "tubing_list".into(),
-        root: ReportRoot::Tubing,
-        columns: vec![
-            col("Type", "type", 0.6),
-            col("Nominal size", "size", 0.7),
-            col("Medium", "medium", 1.0),
-            col("Part", "part", 1.1),
-            col("Pieces", "pieces", 0.5),
-            col("Total length (m)", "if(length, format(value_of(length), \"0.00\"), \"–\")", 0.8),
-            col("Bends", "bends", 0.5),
-            col("Fittings", "fittings", 2.2),
-        ],
-        ..ReportDef::default()
-    }
-}
-
 #[test]
-fn the_tubing_list_runs_from_a_definition_equal_to_its_function() {
-    assert!(assert_same(&tubing_list(), ReportKind::TubingList) > 0, "some project has tubing");
+fn a_tubing_length_on_a_rounding_tie_shows_as_its_function_shows_it() {
+    let mut prj = EXAMPLES.iter().map(|e| (e.build)()).find(|p| !openecraft_core::fluid::hoses(p, &Analysis::build(p).open).is_empty()).expect("an example with hoses");
+    prj.fluid.allowance = 0.0;
+    // 3/32 m, exact in binary: the twelve hoses of a row give 1.125 m.
+    for w in prj.pages.iter_mut().flat_map(|p| p.wires.iter_mut()) {
+        w.length = 0.093_75;
+    }
+    let an = Analysis::build(&prj);
+    let def = shipped(ReportKind::TubingList).unwrap();
+    let new = run(&prj, &an, &def).unwrap();
+    let mut shown: Vec<String> = new.rows.iter().map(|r| r[5].clone()).collect();
+    let mut function: Vec<String> = openecraft_core::fluid::tubing(&prj, &openecraft_core::fluid::hoses(&prj, &an.open)).iter().map(|m| openecraft_core::fluid::length_text(m.length)).collect();
+    shown.sort();
+    function.sort();
+    assert_eq!(shown, function);
+    let rounded = run(&prj, &an, &ReportDef { columns: vec![col("Total length (m)", "if(length, format(value_of(length), \"0.00\"), \"–\")", 0.8)], ..def }).unwrap();
+    assert!(new.rows.iter().zip(&rounded.rows).any(|(a, b)| a[5] != b[0]), "some row is on a tie, which the format rounds the other way: {:?}", new.rows);
 }
 
 #[test]
@@ -877,38 +926,15 @@ fn the_data_of_a_hose_compares_as_quantities_and_the_same_in_every_language() {
     }
 }
 
-/// The PCT loop list as a definition over the PCT loops of the analysis.
-fn pct_loop_list() -> ReportDef {
-    ReportDef {
-        name: "pct_loop_list".into(),
-        root: ReportRoot::PctLoop,
-        columns: vec![
-            col("PCT loop", "name", 0.6),
-            col("Description", "description", 1.6),
-            col("Functions", "functions", 0.9),
-            col("Measured variable", "variable", 0.9),
-            col("Range", "range", 0.9),
-            col("Devices", "devices", 1.3),
-            col("Status", "status", 0.9),
-        ],
-        ..ReportDef::default()
-    }
-}
-
-#[test]
-fn the_pct_loop_list_runs_from_a_definition_equal_to_its_function() {
-    assert!(assert_same(&pct_loop_list(), ReportKind::PctLoops) > 0, "some project has a PCT loop");
-}
-
 #[test]
 fn a_loop_root_runs_alone_as_with_its_analysis_and_refuses_unknown_names() {
     let prj = openecraft_core::sample::example("building_services").unwrap();
     let an = Analysis::build(&prj);
-    let def = ReportDef { columns: vec![col("Loop", "loop.name", 1.0), col("Status", "status", 1.0)], ..pct_loop_list() };
+    let def = ReportDef { columns: vec![col("Loop", "loop.name", 1.0), col("Status", "status", 1.0)], ..shipped(ReportKind::PctLoops).unwrap() };
     let alone = run_alone(&prj, &def).unwrap();
     assert!(!alone.rows.is_empty());
     assert_eq!(alone.rows, run(&prj, &an, &def).unwrap().rows);
-    assert_eq!(alone.targets, table(&prj, &an, ReportKind::PctLoops).targets, "a row leads to the first instrument of its loop");
+    assert_eq!(alone.targets, expected(&prj, &an, ReportKind::PctLoops).targets, "a row leads to the first instrument of its loop");
     assert!(alone.targets.iter().any(Option::is_some));
     let rows = DerivedRows::of(&prj, &an, &ReportRoot::PctLoop).unwrap();
     let lp = Object::Derived(DerivedKind::Loop, 0);
@@ -938,7 +964,7 @@ fn a_loop_is_found_by_its_status_and_its_devices_in_every_language() {
     let an = Analysis::build(&prj);
     for lang in [Lang::En, Lang::De] {
         let found = |filter: &str, formats: [&str; 3]| {
-            let def = ReportDef { filter: filter.into(), columns: formats.map(|f| col("X", f, 1.0)).to_vec(), ..pct_loop_list() };
+            let def = ReportDef { filter: filter.into(), columns: formats.map(|f| col("X", f, 1.0)).to_vec(), ..shipped(ReportKind::PctLoops).unwrap() };
             with_lang(lang, || run(&prj, &an, &def)).unwrap()
         };
         let one = found("\"-NIX1\" in devices and status_code = \"planned\"", ["name", "devices", "missing"]);
@@ -954,7 +980,7 @@ fn a_loop_is_found_by_its_status_and_its_devices_in_every_language() {
         filter: "\"-NIX10\" in devices".into(),
         groups: vec!["status_code".into()],
         columns: vec![ReportColumn { aggregate: Some(Aggregate::List), ..col("X", "devices", 1.0) }],
-        ..pct_loop_list()
+        ..shipped(ReportKind::PctLoops).unwrap()
     };
     assert_eq!(run(&prj, &an, &every).unwrap().rows, [["-NIX1, -NIX10"]], "each device once");
 }

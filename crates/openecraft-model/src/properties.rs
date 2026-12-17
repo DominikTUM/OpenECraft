@@ -1119,7 +1119,7 @@ impl DerivedKind {
                 "number", "from", "to", "medium", "medium_code", "size", "color", "length", "page", "routed", "cut_length", "type", "kind", "part", "fitting_from",
                 "fitting_to", "pressure", "bends",
             ],
-            DerivedKind::Tubing => &["type", "kind", "size", "medium", "medium_code", "part", "pieces", "length", "bends", "fittings"],
+            DerivedKind::Tubing => &["type", "kind", "size", "medium", "medium_code", "part", "pieces", "length", "length_text", "bends", "fittings"],
             DerivedKind::Loop => &["name", "description", "functions", "variable", "range", "devices", "status", "status_code", "variable_code", "defined", "missing"],
             DerivedKind::Marker => &["material", "category", "category_code", "text", "count", "enclosure", "group"],
         }
