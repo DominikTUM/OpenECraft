@@ -907,7 +907,7 @@ fn mesh_bodies(builder: &Builder<'_>, ix: &Index, factor: f64) -> Result<Mesh3d,
                 _ => wanted,
             };
         }
-        shells.push((shell, Matrix4::identity()));
+        shells.push((shell, vec![Matrix4::identity()]));
     }
     mesh_shells(&shells, 1.0, factor)
 }

@@ -471,14 +471,15 @@ pub fn parse_solidcraft_with(bytes: &[u8], options: &ImportOptions) -> Result<Me
             }
             Shape::Brep(brep) => {
                 let (converted, rest) = convert(brep);
+                let placements: Vec<Matrix4> = body.placements.iter().map(matrix4).collect();
+                shells.extend(converted.into_iter().map(|s| (s, placements.clone())));
                 for m in &body.placements {
-                    shells.extend(converted.iter().map(|s| (s.clone(), matrix4(m))));
                     extra.extend(rest.iter().map(|t| t.map(|p| place(m, p))));
                 }
             }
         }
     }
-    mesh_shells_with(&shells, 1.0, &extra, options.tessellation.factor()).map(|mesh| options.finish(mesh))
+    mesh_shells_with(&shells, 1.0, &extra, options.tessellation.factor()).map(|(mesh, _)| options.finish(mesh))
 }
 
 #[cfg(test)]

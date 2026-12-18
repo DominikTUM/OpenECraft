@@ -14,7 +14,7 @@ mod parasolid;
 mod solidcraft;
 
 pub use iges::{parse_iges, parse_iges_with};
-pub use import::{import_options, parse_step, parse_step_with, parse_step_without};
+pub use import::{import_options, parse_step, parse_step_reported, parse_step_with, parse_step_without, Missing};
 pub use parasolid::{parse_parasolid, parse_parasolid_with};
 pub use solidcraft::{parse_solidcraft, parse_solidcraft_with};
 pub use openecraft_parts::import3d::ImportOptions;
