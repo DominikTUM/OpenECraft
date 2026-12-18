@@ -141,6 +141,7 @@ Auxiliary function: changeover	Допоміжна функція: перемик
 Auxiliary function: main contact	Допоміжна функція: головний контакт
 Auxiliary relay coil R (JIS)	Котушка допоміжного реле R (JIS)
 Average (lx)	Середнє (lx)
+Axis of imported 3D models that points up	Вісь імпортованих 3D-моделей, спрямована вгору
 B10d	B10d
 Ball valve	Кульовий кран
 Bar	Бар
@@ -169,6 +170,7 @@ Black boxes	Чорні ящики
 Black boxes / PLC boxes	Чорні ящики / блоки ПЛК
 Blackout blind	Світлонепроникний сонцезахист
 Blinds are lowered at {} of the {} windows to the sky	Сонцезахист опущено на {} із {} вікон, що виходять на небо
+Bodies kept of imported 3D models with several	Збережені тіла імпортованих 3D-моделей з кількома тілами
 Bonding conductor {} refers to the unknown bonding point {}	Провідник вирівнювання потенціалів {} посилається на невідому точку підключення {}
 Bonding conductor {} – {} has no cross-section	Провідник вирівнювання потенціалів {} – {} не має перерізу
 Bonding conductor {} – {} has {} mm², at least {} mm² are required	Провідник вирівнювання потенціалів {} – {} має {} мм², потрібно щонайменше {} мм²
@@ -258,7 +260,6 @@ Capacitor, polarized	Конденсатор, полярний
 Category tree of the part browser	Дерево категорій оглядача виробів
 Ceiling	Стеля
 Cell temperatures: {} °C (U max), {} °C (U mean), {} °C (U min)	Температури елементів: {} °C (U макс.), {} °C (U середн.), {} °C (U мін.)
-Centimetre	Сантиметр
 Centre horizontally	Центрувати по горизонталі
 Centre vertically	Центрувати по вертикалі
 Centrifugal pump	Відцентровий насос
@@ -919,7 +920,6 @@ In engineering	У проєктуванні
 In production	У виробництві
 In the ceiling, along the walls	У стелі, вздовж стін
 In the floor, along the walls	У підлозі, вздовж стін
-Inch	Дюйм
 Incoming supply	Ввід живлення
 Indicator lamp	Сигнальна лампа
 Indicator lamp HL (GB)	Сигнальна лампа HL (GB)
@@ -1156,11 +1156,9 @@ Message levels	Рівні повідомлень
 Metal cable carrier	Металева кабельна конструкція
 Meter	Лічильник
 Meters, current transformers and drives in the main circuit	Вимірювальні прилади, трансформатори струму та приводи в силовому колі
-Metre	Метр
 Metric horsepower	Кінська сила (метрична)
 Milliampere	Міліампер
 Millibar	Мілібар
-Millimetre	Міліметр
 Millisecond	Мілісекунда
 Millivolt	Мілівольт
 Minimum	Мінімум
@@ -2140,6 +2138,7 @@ Terminal {}	Клема {}
 Terminal, square (CH)	Клема, квадратна (CH)
 Termination (from)	Оконцювання (від)
 Termination (to)	Оконцювання (до)
+Tessellation quality of imported 3D models	Якість тесселяції імпортованих 3D-моделей
 Text file	Текстовий файл
 Texts of further placements dropped, as their functions have others: {}	Тексти додаткових розміщень видалено, бо їхні функції мають інші: {}
 Texts of symbols that show a parameter of the placed symbol	Тексти символів, що показують параметр розміщеного символу
@@ -2398,6 +2397,7 @@ UV resistant	Стійкий до УФ
 Unbalance {} %	Несиметрія {} %
 Undervoltage relay	Реле мінімальної напруги
 Unexpected {}	Не очікувалося: {}
+Unit of length of imported 3D models that name none	Одиниця довжини імпортованих 3D-моделей, у яких її не вказано
 Unit of measurement	Одиниця вимірювання
 Unit price	Ціна за одиницю
 Unknown cable {}	Невідомий кабель {}

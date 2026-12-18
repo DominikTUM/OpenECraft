@@ -141,6 +141,7 @@ Auxiliary function: changeover	Yardımcı fonksiyon: değiştirici kontak
 Auxiliary function: main contact	Yardımcı fonksiyon: ana kontak
 Auxiliary relay coil R (JIS)	Yardımcı röle bobini R (JIS)
 Average (lx)	Ortalama (lx)
+Axis of imported 3D models that points up	İçe aktarılan 3B modellerin yukarı bakan ekseni
 B10d	B10d
 Ball valve	Küresel vana
 Bar	Bar
@@ -169,6 +170,7 @@ Black boxes	Kara kutular
 Black boxes / PLC boxes	Kara kutular / PLC kutuları
 Blackout blind	Karartma storu
 Blinds are lowered at {} of the {} windows to the sky	Güneşlikler gökyüzüne bakan {} pencerenin {} tanesinde indirilmiştir
+Bodies kept of imported 3D models with several	Birden çok gövdeli içe aktarılan 3B modellerde tutulan gövdeler
 Bonding conductor {} refers to the unknown bonding point {}	Kuşaklama iletkeni {}, bilinmeyen {} kuşaklama noktasına başvuruyor
 Bonding conductor {} – {} has no cross-section	Kuşaklama iletkeni {} – {} için kesit yok
 Bonding conductor {} – {} has {} mm², at least {} mm² are required	Kuşaklama iletkeni {} – {}: {} mm², en az {} mm² gerekli
@@ -258,7 +260,6 @@ Capacitor, polarized	Kondansatör, polarize
 Category tree of the part browser	Parça tarayıcısının kategori ağacı
 Ceiling	Tavan
 Cell temperatures: {} °C (U max), {} °C (U mean), {} °C (U min)	Hücre sıcaklıkları: {} °C (U maks.), {} °C (U ort.), {} °C (U min.)
-Centimetre	Santimetre
 Centre horizontally	Yatay ortala
 Centre vertically	Dikey ortala
 Centrifugal pump	Santrifüj pompa
@@ -919,7 +920,6 @@ In engineering	Projelendiriliyor
 In production	Üretimde
 In the ceiling, along the walls	Tavanda, duvarlar boyunca
 In the floor, along the walls	Zeminde, duvarlar boyunca
-Inch	İnç
 Incoming supply	Besleme girişi
 Indicator lamp	Sinyal lambası
 Indicator lamp HL (GB)	Sinyal lambası HL (GB)
@@ -1156,11 +1156,9 @@ Message levels	Mesaj seviyeleri
 Metal cable carrier	Metal kablo taşıyıcı
 Meter	Sayaç
 Meters, current transformers and drives in the main circuit	Ana akım devresindeki ölçü aletleri, akım trafoları ve sürücüler
-Metre	Metre
 Metric horsepower	Beygir gücü (metrik)
 Milliampere	Miliamper
 Millibar	Milibar
-Millimetre	Milimetre
 Millisecond	Milisaniye
 Millivolt	Milivolt
 Minimum	Minimum
@@ -2139,6 +2137,7 @@ Terminal {}	Klemens {}
 Terminal, square (CH)	Klemens, kare (CH)
 Termination (from)	Sonlandırma (başlangıç)
 Termination (to)	Sonlandırma (bitiş)
+Tessellation quality of imported 3D models	İçe aktarılan 3B modellerin mozaikleme kalitesi
 Text file	Metin dosyası
 Texts of further placements dropped, as their functions have others: {}	Fonksiyonlarında başka metinler olduğundan ek yerleştirmelerin metinleri silindi: {}
 Texts of symbols that show a parameter of the placed symbol	Yerleştirilen sembolün bir parametresini gösteren sembol metinleri
@@ -2397,6 +2396,7 @@ UV resistant	UV dayanımlı
 Unbalance {} %	Dengesizlik %{}
 Undervoltage relay	Düşük gerilim rölesi
 Unexpected {}	Beklenmeyen: {}
+Unit of length of imported 3D models that name none	Birim belirtmeyen içe aktarılan 3B modellerin uzunluk birimi
 Unit of measurement	Ölçü birimi
 Unit price	Birim fiyat
 Unknown cable {}	Bilinmeyen kablo {}

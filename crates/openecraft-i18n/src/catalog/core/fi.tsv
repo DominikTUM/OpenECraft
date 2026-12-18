@@ -141,6 +141,7 @@ Auxiliary function: changeover	Aputoiminto: vaihtokosketin
 Auxiliary function: main contact	Aputoiminto: pääkosketin
 Auxiliary relay coil R (JIS)	Apureleen kela R (JIS)
 Average (lx)	Keskiarvo (lx)
+Axis of imported 3D models that points up	Tuotujen 3D-mallien ylöspäin osoittava akseli
 B10d	B10d
 Ball valve	Palloventtiili
 Bar	Baari
@@ -169,6 +170,7 @@ Black boxes	Mustat laatikot
 Black boxes / PLC boxes	Mustat laatikot / PLC-laatikot
 Blackout blind	Pimennyskaihdin
 Blinds are lowered at {} of the {} windows to the sky	Kaihtimet on laskettu {} ikkunasta {}, jotka avautuvat taivaalle
+Bodies kept of imported 3D models with several	Säilytettävät kappaleet tuoduissa monikappaleisissa 3D-malleissa
 Bonding conductor {} refers to the unknown bonding point {}	Potentiaalintasausjohdin {} viittaa tuntemattomaan liitäntäpisteeseen {}
 Bonding conductor {} – {} has no cross-section	Potentiaalintasausjohtimella {} – {} ei ole poikkipinta-alaa
 Bonding conductor {} – {} has {} mm², at least {} mm² are required	Potentiaalintasausjohtimen {} – {} poikkipinta-ala on {} mm², vähintään {} mm² vaaditaan
@@ -258,7 +260,6 @@ Capacitor, polarized	Kondensaattori, polarisoitu
 Category tree of the part browser	Osaselaimen luokkapuu
 Ceiling	Katto
 Cell temperatures: {} °C (U max), {} °C (U mean), {} °C (U min)	Kennolämpötilat: {} °C (U maks.), {} °C (U keski), {} °C (U min.)
-Centimetre	Senttimetri
 Centre horizontally	Keskitä vaakasuunnassa
 Centre vertically	Keskitä pystysuunnassa
 Centrifugal pump	Keskipakopumppu
@@ -919,7 +920,6 @@ In engineering	Suunnittelussa
 In production	Tuotannossa
 In the ceiling, along the walls	Katossa, seinien vierellä
 In the floor, along the walls	Lattiassa, seinien vierellä
-Inch	Tuuma
 Incoming supply	Syöttö
 Indicator lamp	Merkkivalo
 Indicator lamp HL (GB)	Merkkivalo HL (GB)
@@ -1156,11 +1156,9 @@ Message levels	Ilmoitustasot
 Metal cable carrier	Metallinen kaapelinkannatin
 Meter	Mittari
 Meters, current transformers and drives in the main circuit	Mittarit, virtamuuntajat ja käytöt pääpiirissä
-Metre	Metri
 Metric horsepower	Hevosvoima (metrinen)
 Milliampere	Milliampeeri
 Millibar	Millibaari
-Millimetre	Millimetri
 Millisecond	Millisekunti
 Millivolt	Millivoltti
 Minimum	Minimi
@@ -2140,6 +2138,7 @@ Terminal {}	Riviliitin {}
 Terminal, square (CH)	Riviliitin, neliö (CH)
 Termination (from)	Pääte (mistä)
 Termination (to)	Pääte (mihin)
+Tessellation quality of imported 3D models	Tuotujen 3D-mallien tessellaatiolaatu
 Text file	Tekstitiedosto
 Texts of further placements dropped, as their functions have others: {}	Lisäsijoitusten tekstejä hylätty, koska niiden toiminnoilla on muut: {}
 Texts of symbols that show a parameter of the placed symbol	Symbolien tekstit, jotka näyttävät sijoitetun symbolin parametrin
@@ -2400,6 +2399,7 @@ UV resistant	UV-kestävä
 Unbalance {} %	Epäsymmetria {} %
 Undervoltage relay	Alijänniterele
 Unexpected {}	Odottamaton: {}
+Unit of length of imported 3D models that name none	Tuotujen 3D-mallien pituusyksikkö, kun mallissa ei ole yksikköä
 Unit of measurement	Mittayksikkö
 Unit price	Yksikköhinta
 Unknown cable {}	Tuntematon kaapeli {}

@@ -141,6 +141,7 @@ Auxiliary function: changeover	Hjälpfunktion: växlande kontakt
 Auxiliary function: main contact	Hjälpfunktion: huvudkontakt
 Auxiliary relay coil R (JIS)	Hjälpreläspole R (JIS)
 Average (lx)	Medel (lx)
+Axis of imported 3D models that points up	Axel i importerade 3D-modeller som pekar uppåt
 B10d	B10d
 Ball valve	Kulventil
 Bar	Bar
@@ -169,6 +170,7 @@ Black boxes	Black boxar
 Black boxes / PLC boxes	Black boxar / PLC-boxar
 Blackout blind	Mörkläggningsgardin
 Blinds are lowered at {} of the {} windows to the sky	Solskydden är neddragna på {} av de {} fönstren mot himlen
+Bodies kept of imported 3D models with several	Behållna kroppar i importerade 3D-modeller med flera
 Bonding conductor {} refers to the unknown bonding point {}	Potentialutjämningsledare {} hänvisar till den okända anslutningspunkten {}
 Bonding conductor {} – {} has no cross-section	Potentialutjämningsledare {} – {} har ingen area
 Bonding conductor {} – {} has {} mm², at least {} mm² are required	Potentialutjämningsledare {} – {} har {} mm², minst {} mm² krävs
@@ -258,7 +260,6 @@ Capacitor, polarized	Kondensator, polariserad
 Category tree of the part browser	Kategoriträd för artikelbläddraren
 Ceiling	Tak
 Cell temperatures: {} °C (U max), {} °C (U mean), {} °C (U min)	Celltemperaturer: {} °C (U max), {} °C (U medel), {} °C (U min)
-Centimetre	Centimeter
 Centre horizontally	Centrera horisontellt
 Centre vertically	Centrera vertikalt
 Centrifugal pump	Centrifugalpump
@@ -919,7 +920,6 @@ In engineering	Under projektering
 In production	I produktion
 In the ceiling, along the walls	I taket, längs väggarna
 In the floor, along the walls	I golvet, längs väggarna
-Inch	Tum
 Incoming supply	Inkommande matning
 Indicator lamp	Signallampa
 Indicator lamp HL (GB)	Signallampa HL (GB)
@@ -1156,11 +1156,9 @@ Message levels	Meddelandenivåer
 Metal cable carrier	Metallisk kabelbärare
 Meter	Mätare
 Meters, current transformers and drives in the main circuit	Mätinstrument, strömtransformatorer och drivenheter i huvudkretsen
-Metre	Meter
 Metric horsepower	Hästkraft (metrisk)
 Milliampere	Milliampere
 Millibar	Millibar
-Millimetre	Millimeter
 Millisecond	Millisekund
 Millivolt	Millivolt
 Minimum	Minimum
@@ -2140,6 +2138,7 @@ Terminal {}	Plint {}
 Terminal, square (CH)	Plint, kvadratisk (CH)
 Termination (from)	Avslutning (från)
 Termination (to)	Avslutning (till)
+Tessellation quality of imported 3D models	Tessellationskvalitet för importerade 3D-modeller
 Text file	Textfil
 Texts of further placements dropped, as their functions have others: {}	Texter från ytterligare placeringar togs bort, eftersom deras funktioner har andra: {}
 Texts of symbols that show a parameter of the placed symbol	Texter i symboler som visar en parameter för den placerade symbolen
@@ -2398,6 +2397,7 @@ UV resistant	UV-beständig
 Unbalance {} %	Obalans {} %
 Undervoltage relay	Underspänningsrelä
 Unexpected {}	Oväntat: {}
+Unit of length of imported 3D models that name none	Längdenhet för importerade 3D-modeller som inte anger någon
 Unit of measurement	Måttenhet
 Unit price	Enhetspris
 Unknown cable {}	Okänd kabel {}
