@@ -370,6 +370,8 @@ Les identifiants de structure sont sous forme de texte dans `project.structures`
 
 Le numéro d'une connexion est sur ses points de définition de liaison, `conn_defs[].number` (et `fixed`), la source. Pour les plugins écrits avant, l'hôte le met aussi sur chaque fil de la connexion dans le projet qu'il envoie, `wires[].number` (et `number_fixed: true` là où il est fixé à la main) : un miroir, non enregistré avec le projet. Un numéro de fil qu'une commande renvoie tel qu'elle l'a reçu ne change rien ; un numéro modifié devient celui de sa connexion, quel que soit le fil qui le porte (de plusieurs fils modifiés d'une connexion, le dernier) ; un numéro vide n'en retire aucun. `API_VERSION` reste inchangé.
 
+L'ordre des bornes d'un bornier et des broches d'un connecteur est sur leurs symboles, `pages[].symbols[].sort_key` (feuille de route 2.21) : une clé comme celles de `structures` ; un symbole sans clé se range par sa désignation parmi ceux qui en ont une. `strips[].order` et `plugs[].order` n'existent plus ; un projet par lequel répond un plugin écrit pour l'API 1 les voit changés en clés. `API_VERSION` vaut 2 à partir de ce changement.
+
 Chaque page de `project` a un type `kind` : `"Schematic"`, `"Cover"`, `"Overview"`,
 `"Graphic"` ou `"Document"`, et pour une page qui montre quelque chose du projet, ce
 qu'elle montre : `{"Report": "terminal_diagram"}` (un rapport par son nom dans

@@ -404,7 +404,8 @@ impl Macro {
         set.into_iter().collect()
     }
 
-    /// The macro's items with the placeholders filled in (unknown ones stay).
+    /// The macro's items with the placeholders filled in (unknown ones stay); also in the
+    /// orders by designation of an older macro, which the paste turns into keys.
     pub fn resolve(&self, values: &BTreeMap<String, String>) -> Clip {
         let mut clip = self.clip.clone();
         for t in texts_mut(&mut clip) {

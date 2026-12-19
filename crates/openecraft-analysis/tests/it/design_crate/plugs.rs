@@ -137,10 +137,10 @@ fn a_pin_moves_before_another_or_to_the_end_and_a_new_one_takes_its_place_by_des
     assert_eq!(designations(&prj, "-X10"), ["3", "1", "2"]);
     move_pin(&mut prj, "-X10", "1", None).unwrap();
     assert_eq!(designations(&prj, "-X10"), ["3", "2", "1"]);
-    let before = prj.plugs["-X10"].clone();
+    let before = prj.pages.clone();
     move_pin(&mut prj, "-X10", "2", Some("2")).unwrap();
     move_pin(&mut prj, "-X10", "1", None).unwrap();
-    assert_eq!(prj.plugs["-X10"], before, "nothing to move");
+    assert_eq!(prj.pages, before, "nothing to move");
     assert!(move_pin(&mut prj, "-X10", "9", None).unwrap_err().contains("No pin 9 on plug -X10"));
     assert!(move_pin(&mut prj, "-X10", "1", Some("9")).is_err());
     // A new pin 4 after 3, the last listed before it by designation; a new 0 first.
@@ -156,7 +156,9 @@ fn a_new_pin_of_a_kind_not_listed_goes_last() {
     for (i, label) in ["1", "2", "3", "PE"].into_iter().enumerate() {
         sym(&mut prj, "plug_pair", 100.0 + 40.0 * i as f32, 100.0, "-X10", label);
     }
+    // An older file with the order 3, 1, 2: its pins are keyed in the order they were shown.
     prj.plugs.entry("-X10".into()).or_default().order = vec!["3".into(), "1".into(), "2".into()];
+    prj.normalize();
     assert_eq!(designations(&prj, "-X10"), ["3", "1", "2", "PE"]);
 }
 

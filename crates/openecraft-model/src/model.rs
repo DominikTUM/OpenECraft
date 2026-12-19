@@ -39,6 +39,7 @@ pub mod mounting;
 pub mod preplanning;
 pub mod macro_box;
 pub mod plugs;
+pub mod terminal_order;
 pub mod harness;
 pub mod config;
 pub mod project_template;
@@ -120,12 +121,13 @@ pub const REGIONS_FORMAT: FileFormat = FileFormat::counted(10);
 /// placed for them ([`ConnDef::hidden`]) and points of pre-planned connections
 /// ([`ConnDef::from`], [`ConnDef::to`]), and the further placements and auxiliary functions of a
 /// device ([`SymbolInst::function`], [`SymbolInst::auxiliary`]), messages accepted by a key
-/// that names the objects of the finding ([`checks::Accepted::keyed`]) and the counterparts of
-/// plugs ([`plugs::PlugData::mate`]). The builds of format 10 (0.1.6)
+/// that names the objects of the finding ([`checks::Accepted::keyed`]), the counterparts of
+/// plugs ([`plugs::PlugData::mate`]) and the order of terminals and plug pins as keys on their
+/// symbols ([`SymbolInst::sort_key`]). The builds of format 10 (0.1.6)
 /// know none of them: they would draw every such point, find no number on the wires, drop the ends
 /// of the planned connections, take a further placement for a function of its own, show the
-/// accepted messages as open again and drop the couplings of plugs, so they refuse the file.
-/// Settings of device tags of their own
+/// accepted messages as open again, drop the couplings of plugs and sort strips by designation, so
+/// they refuse the file. Settings of device tags of their own
 /// ([`allocation::DeviceTags`]) need it too: their formats are expressions of the format language,
 /// which those builds cannot read. A project without them is still written in
 /// [`REGIONS_FORMAT`], [`STANDARDS_FORMAT`] or [`FORMAT`].
@@ -1706,6 +1708,11 @@ pub struct SymbolInst {
     /// differ. Missing: the level of the designation in the strip (`StripData::levels`).
     #[serde(default, skip_serializing_if = "level_not_saved", deserialize_with = "terminal_level")]
     pub level: Option<u8>,
+    /// Terminals and plug pins: place among the terminals of the strip or the pins of the plug,
+    /// a key of [`crate::sort_key`]; empty: by designation among the keyed ones
+    /// ([`terminal_order`], roadmap 2.21).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub sort_key: String,
     /// Further properties shown beside the symbol (part number, description …).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub props: Vec<PlacedProp>,
@@ -1932,6 +1939,7 @@ impl Default for SymbolInst {
             xref_place: None,
             text_along: false,
             level: None,
+            sort_key: String::new(),
             props: Vec::new(),
             scheme: String::new(),
             pin_text: None,
@@ -2476,8 +2484,8 @@ impl NumberPer {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct StripData {
-    /// Terminal designations in strip order; a terminal not listed takes its place by
-    /// designation ([`manual_rank`]).
+    /// Terminal designations in strip order of an older file or clip: turned into the keys of
+    /// the terminals on load ([`terminal_order::upgrade`]), so empty in a project read.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub order: Vec<String>,
     /// Terminal designation -> jumper (bridge) number; terminals with the same
@@ -4095,6 +4103,7 @@ impl Project {
             });
             let symbols = crate::phases::time("symbol table", || self.symbol_table());
             crate::phases::time("pins", || self.normalize_pins(&symbols));
+            self.upgrade_terminal_order(&symbols);
             self.property_db.functions.iter_mut().for_each(|d| d.settle_kind(&symbols));
             crate::phases::time("parts", || {
                 self.migrate_part_assignments();
@@ -4116,6 +4125,40 @@ impl Project {
         for pg in &mut self.pages {
             pg.bind_points();
             pg.symbols.iter_mut().for_each(migrate);
+        }
+    }
+
+    /// Turns the orders by designation of strips and plugs in older files into keys on their
+    /// terminals and pins ([`terminal_order::upgrade`], roadmap 2.21 PR 1); the keys go to the same
+    /// symbols in the pages of revisions and parked options, so that a revision still equals the
+    /// pages it was made of, and a baseline keys its own.
+    fn upgrade_terminal_order(&mut self, symbols: &crate::symlib::Symbols) {
+        for b in self.baselines.iter_mut() {
+            let p = &b.project.0;
+            if p.strips.values().any(|d| !d.order.is_empty()) || p.plugs.values().any(|d| !d.order.is_empty()) {
+                std::sync::Arc::make_mut(&mut b.project.0).upgrade_terminal_order(symbols);
+            }
+        }
+        if !self.strips.values().any(|d| !d.order.is_empty()) && !self.plugs.values().any(|d| !d.order.is_empty()) {
+            return;
+        }
+        let mut all: Vec<&mut SymbolInst> = self.pages.iter_mut().flat_map(|p| p.symbols.iter_mut()).collect();
+        let keys = terminal_order::upgrade(&mut all, self.strips.iter_mut(), self.plugs.iter_mut(), |s| terminal_order::member(symbols, s));
+        for p in self.model_options.options.iter_mut().flat_map(|o| &mut o.parked) {
+            match &mut p.item {
+                options::Item::Page(pg) => {
+                    terminal_order::follow(&mut pg.symbols, &keys);
+                }
+                options::Item::Symbol(s) => {
+                    terminal_order::follow(std::slice::from_mut(&mut **s), &keys);
+                }
+                _ => {}
+            }
+        }
+        for r in self.revisions.iter_mut().filter(|r| r.pages.0.iter().any(|pg| terminal_order::follows(&pg.symbols, &keys))) {
+            for pg in std::sync::Arc::make_mut(&mut r.pages.0).iter_mut() {
+                terminal_order::follow(&mut pg.symbols, &keys);
+            }
         }
     }
 

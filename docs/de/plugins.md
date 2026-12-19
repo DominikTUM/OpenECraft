@@ -369,6 +369,8 @@ Die Strukturkennzeichen stehen in `project.structures` in der Textform (`entries
 
 Die Nummer einer Verbindung steht an ihren Verbindungsdefinitionspunkten, `conn_defs[].number` (und `fixed`), der Quelle. Für früher geschriebene Plugins setzt der Host sie im gesendeten Projekt auch an jede Leitung der Verbindung, `wires[].number` (und `number_fixed: true`, wo sie von Hand gesetzt ist): ein Spiegel, der nicht mit dem Projekt gespeichert wird. Eine Leitungsnummer, die ein Befehl so zurückgibt, wie er sie bekam, ändert nichts; eine geänderte wird die Nummer ihrer Verbindung, gleich an welcher ihrer Leitungen sie steht (von mehreren geänderten Leitungen einer Verbindung die letzte); eine leere nimmt keine Nummer weg. `API_VERSION` bleibt gleich.
 
+Die Reihenfolge der Klemmen einer Klemmleiste und der Stifte eines Steckers steht an ihren Symbolen, `pages[].symbols[].sort_key` (Roadmap 2.21): ein Schlüssel wie die von `structures`; ein Symbol ohne Schlüssel reiht sich nach seiner Bezeichnung zwischen die mit Schlüssel ein. `strips[].order` und `plugs[].order` gibt es nicht mehr; ein Projekt, mit dem ein für API 1 geschriebenes Plugin antwortet, bekommt sie in Schlüssel umgewandelt. `API_VERSION` ist ab dieser Änderung 2.
+
 Jede Seite von `project` hat eine Art `kind`: `"Schematic"`, `"Cover"`, `"Overview"`,
 `"Graphic"` oder `"Document"`, und eine Seite, die etwas vom Projekt zeigt, dazu, was sie
 zeigt: `{"Report": "terminal_diagram"}` (eine Auswertung mit ihrem Namen in

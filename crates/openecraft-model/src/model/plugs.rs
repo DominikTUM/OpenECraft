@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct PlugData {
-    /// Pin designations in plug order; a pin not listed takes its place by designation
-    /// (`model::manual_rank`).
+    /// Pin designations in plug order of an older file or clip: turned into the keys of the
+    /// pins on load (`model::terminal_order::upgrade`), so empty in a project read.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub order: Vec<String>,
     /// The device id ([`crate::Project::device_id`]) of the counterpart plug, whose pins mate
