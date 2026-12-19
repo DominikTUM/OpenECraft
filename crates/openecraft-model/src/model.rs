@@ -116,11 +116,13 @@ pub const REGIONS_FORMAT: u32 = 10;
 /// The newest file format this version reads and writes: 11 holds connection numbers on points
 /// placed for them ([`ConnDef::hidden`]) and points of pre-planned connections
 /// ([`ConnDef::from`], [`ConnDef::to`]), and the further placements and auxiliary functions of a
-/// device ([`SymbolInst::function`], [`SymbolInst::auxiliary`]) and messages accepted by a key
-/// that names the objects of the finding ([`checks::Accepted::keyed`]). The builds of format 10 (0.1.6)
+/// device ([`SymbolInst::function`], [`SymbolInst::auxiliary`]), messages accepted by a key
+/// that names the objects of the finding ([`checks::Accepted::keyed`]) and the counterparts of
+/// plugs ([`plugs::PlugData::mate`]). The builds of format 10 (0.1.6)
 /// know none of them: they would draw every such point, find no number on the wires, drop the ends
-/// of the planned connections, take a further placement for a function of its own and show the
-/// accepted messages as open again, so they refuse the file. Settings of device tags of their own
+/// of the planned connections, take a further placement for a function of its own, show the
+/// accepted messages as open again and drop the couplings of plugs, so they refuse the file.
+/// Settings of device tags of their own
 /// ([`allocation::DeviceTags`]) need it too: their formats are expressions of the format language,
 /// which those builds cannot read. A project without them is still written in
 /// [`REGIONS_FORMAT`], [`STANDARDS_FORMAT`] or [`FORMAT`].
@@ -3988,7 +3990,8 @@ impl Project {
         let keyed = self.check_settings.accepted.iter().any(|a| a.keyed);
         // The builds before read device tag formats only in the syntax of #952 and would give plain tags.
         let tags = !self.device_tags.is_default();
-        if tags || self.pages.iter().any(newest) || parked_newest || kept() || keyed || self.page_templates.iter().any(|t| holds(&t.content.conn_defs, &t.content.symbols)) {
+        let coupled = self.plugs.values().any(|p| p.mate.is_some());
+        if tags || self.pages.iter().any(newest) || parked_newest || kept() || keyed || coupled || self.page_templates.iter().any(|t| holds(&t.content.conn_defs, &t.content.symbols)) {
             return NEWEST_FORMAT;
         }
         let parked_regions = parked().any(|item| matches!(item, options::Item::Page(pg) if !pg.regions.is_empty()));
