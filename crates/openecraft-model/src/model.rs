@@ -1654,6 +1654,17 @@ pub struct SymbolInst {
     /// Connection point designations, one per symbol pin.
     #[serde(skip_serializing_if = "stored_default")]
     pub pins: Vec<String>,
+    /// Stable numbers of the connection points, one per symbol pin (roadmap 2.43,
+    /// module `points`); empty: 1, 2, 3 … in the order of the pins.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub point_ids: Vec<u32>,
+    /// The highest connection point number given out, so that the number of a dropped point
+    /// is not given again; 0: none beyond the points there are.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub point_max: u32,
+    /// Logic attributes set on connection points, by point number (`points::ATTRIBUTES`).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub point_values: BTreeMap<u32, properties::Values>,
     /// Tag block placed by hand: position of its top-left corner relative to `pos`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tag_offset: Option<P>,
@@ -1901,6 +1912,9 @@ impl Default for SymbolInst {
             label: String::new(),
             function_text: String::new(),
             pins: Vec::new(),
+            point_ids: Vec::new(),
+            point_max: 0,
+            point_values: BTreeMap::new(),
             tag_offset: None,
             contact_image_place: None,
             contact_image_offset: None,
@@ -4080,20 +4094,13 @@ impl Project {
         })
     }
 
-    /// Gives each placed symbol a designation for each pin of its symbol in `symbols`, and
-    /// migrates what older files held on a symbol.
+    /// Gives each placed symbol a designation and a connection point for each pin of its symbol
+    /// in `symbols`, and migrates what older files held on a symbol.
     fn normalize_pins(&mut self, symbols: &crate::symlib::Symbols) {
+        self.fit_symbol_points_in(symbols);
         for pg in &mut self.pages {
             pg.bind_points();
-            for s in &mut pg.symbols {
-                if let Some(def) = symbols.get(&s.sym) {
-                    while s.pins.len() < def.pins.len() {
-                        s.pins.push(def.pins[s.pins.len()].label.to_string());
-                    }
-                    s.pins.truncate(def.pins.len());
-                }
-                migrate(s);
-            }
+            pg.symbols.iter_mut().for_each(migrate);
         }
     }
 
