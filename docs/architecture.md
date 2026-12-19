@@ -305,7 +305,9 @@ Layers, bottom up (a module may use its own layer and the layers below):
    write in memory; one writer per folder; the session of a project folder feeds it and
    folds it into the files of the pages the transactions touched, `Changeset::touched_in`,
    writing `journal/seq.json` with them, roadmap 3.26 PR 2; `store/replay` replays the lines
-   the files lack on opening, through `engine::replay`, roadmap 3.26 PR 3);
+   the files lack on opening, through `engine::replay`, roadmap 3.26 PR 3; `store/journal_history` keeps
+   the folded lines in `history/<client>/<date>-<session>.jsonl` before their segments go, each
+   segment headed by the hashes of the segments it follows, roadmap 3.26 PR 4);
    `store/history` writes the
    revision lines of the library items, roadmap 3.13: a save or commit with a `Writer` (one per open
    project, kept by the editor's and the command line's sessions) appends the entries of the item files
