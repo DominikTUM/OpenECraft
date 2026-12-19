@@ -874,7 +874,6 @@ Unknown option {}	未知选项 {}
 Unknown parameter: {}	未知参数：{}
 Unknown part: {}	未知部件：{}
 Unknown property: {}	未知属性：{}
-Unknown report scheme: {}	未知报表方案：{}
 Unknown report step: {}	未知报表步骤：{}
 Unknown report: {}	未知报表：{}
 Unknown scheme: {}	未知方案：{}
@@ -907,6 +906,7 @@ Warning	警告
 Warnings	警告
 Weather file (EPW)	气象文件 (EPW)
 Weight	重量
+Why the message is accepted	接受该消息的原因
 Width	宽度
 Width and height must be greater than 0	宽度和高度必须大于 0
 Window	窗

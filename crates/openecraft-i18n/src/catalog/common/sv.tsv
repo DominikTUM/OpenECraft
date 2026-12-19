@@ -881,7 +881,6 @@ Unknown option {}	Okänt alternativ {}
 Unknown parameter: {}	Okänd parameter: {}
 Unknown part: {}	Okänd artikel: {}
 Unknown property: {}	Okänd egenskap: {}
-Unknown report scheme: {}	Okänt rapportschema: {}
 Unknown report step: {}	Okänt rapportsteg: {}
 Unknown report: {}	Okänd rapport: {}
 Unknown scheme: {}	Okänt schema: {}
@@ -914,6 +913,7 @@ Warning	Varning
 Warnings	Varningar
 Weather file (EPW)	Väderfil (EPW)
 Weight	Vikt
+Why the message is accepted	Varför meddelandet godkänns
 Width	Bredd
 Width and height must be greater than 0	Bredd och höjd måste vara större än 0
 Window	Fönster

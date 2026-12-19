@@ -874,7 +874,6 @@ Unknown option {}	알 수 없는 옵션 {}
 Unknown parameter: {}	알 수 없는 매개 변수: {}
 Unknown part: {}	알 수 없는 부품: {}
 Unknown property: {}	알 수 없는 속성: {}
-Unknown report scheme: {}	알 수 없는 보고서 스키마: {}
 Unknown report step: {}	알 수 없는 보고서 단계: {}
 Unknown report: {}	알 수 없는 보고서: {}
 Unknown scheme: {}	알 수 없는 스키마: {}
@@ -907,6 +906,7 @@ Warning	경고
 Warnings	경고
 Weather file (EPW)	기상 파일 (EPW)
 Weight	무게
+Why the message is accepted	메시지를 승인한 이유
 Width	너비
 Width and height must be greater than 0	너비와 높이는 0보다 커야 합니다
 Window	창문

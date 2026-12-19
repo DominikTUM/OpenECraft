@@ -884,7 +884,6 @@ Unknown option {}	Ismeretlen opció: {}
 Unknown parameter: {}	Ismeretlen paraméter: {}
 Unknown part: {}	Ismeretlen alkatrész: {}
 Unknown property: {}	Ismeretlen tulajdonság: {}
-Unknown report scheme: {}	Ismeretlen kimutatásséma: {}
 Unknown report step: {}	Ismeretlen kimutatáslépés: {}
 Unknown report: {}	Ismeretlen kimutatás: {}
 Unknown scheme: {}	Ismeretlen séma: {}
@@ -917,6 +916,7 @@ Warning	Figyelmeztetés
 Warnings	Figyelmeztetések
 Weather file (EPW)	Időjárási fájl (EPW)
 Weight	Tömeg
+Why the message is accepted	Miért fogadták el az üzenetet
 Width	Szélesség
 Width and height must be greater than 0	A szélességnek és a magasságnak 0-nál nagyobbnak kell lennie
 Window	Ablak
