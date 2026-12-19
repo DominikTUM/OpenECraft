@@ -2056,6 +2056,8 @@ Straight through from {} to {}, across from {} to {} and from {} to {}	Прям�
 Strain relief	Розвантаження від натягу
 Stretched	Розтягнуто
 Strip (mm)	Зачищення (мм)
+Strip element {}	Елемент клемної колодки {}
+Strip elements	Елементи клемної колодки
 Strip {} already has {} spare terminals	Клемна колодка {} вже має {} резервних клем
 Stripping from (mm)	Зачищення від (мм)
 Stripping to (mm)	Зачищення до (мм)
@@ -2153,6 +2155,7 @@ Terminal of the motor circuit	Клема кола двигуна
 Terminal parts	Артикули наконечників
 Terminal strip data of {} without terminals	Дані клемної колодки {} без клем
 Terminal strip overview	Огляд клемних колодок
+Terminal strip {}	Клемна колодка {}
 Terminal strips and PLC addresses	Клемні колодки та адреси ПЛК
 Terminal {}	Клема {}
 Terminal, square (CH)	Клема, квадратна (CH)

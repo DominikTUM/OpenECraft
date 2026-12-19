@@ -2004,6 +2004,8 @@ Straight through from {} to {}, across from {} to {} and from {} to {}	直進：
 Strain relief	ストレインリリーフ
 Stretched	伸縮
 Strip (mm)	被覆剥き (mm)
+Strip element {}	端子台の要素 {}
+Strip elements	端子台の要素
 Strip {} already has {} spare terminals	端子台 {} には既に {} 個の予備端子があります
 Stripping from (mm)	接続元側の被覆剥き長 (mm)
 Stripping to (mm)	接続先側の被覆剥き長 (mm)
@@ -2100,6 +2102,7 @@ Terminal of the motor circuit	モーター回路の端子
 Terminal parts	端末部品
 Terminal strip data of {} without terminals	端子のない {} の端子台データ
 Terminal strip overview	端子台概要
+Terminal strip {}	端子台 {}
 Terminal strips and PLC addresses	端子台と PLC アドレス
 Terminal {}	端子 {}
 Terminal, square (CH)	角形端子 (CH)

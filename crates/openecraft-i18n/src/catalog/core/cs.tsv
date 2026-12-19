@@ -2056,6 +2056,8 @@ Straight through from {} to {}, across from {} to {} and from {} to {}	Rovně z 
 Strain relief	Odlehčení tahu
 Stretched	Roztaženo
 Strip (mm)	Odizolování (mm)
+Strip element {}	Prvek svorkovnice {}
+Strip elements	Prvky svorkovnice
 Strip {} already has {} spare terminals	Svorkovnice {} už má {} rezervních svorek
 Stripping from (mm)	Odizolování od (mm)
 Stripping to (mm)	Odizolování do (mm)
@@ -2153,6 +2155,7 @@ Terminal of the motor circuit	Svorka obvodu motoru
 Terminal parts	Díly koncovek
 Terminal strip data of {} without terminals	Data svorkovnice {} bez svorek
 Terminal strip overview	Přehled svorkovnic
+Terminal strip {}	Svorkovnice {}
 Terminal strips and PLC addresses	Svorkovnice a adresy PLC
 Terminal {}	Svorka {}
 Terminal, square (CH)	Svorka, čtvercová (CH)

@@ -1985,6 +1985,8 @@ Straight through from {} to {}, across from {} to {} and from {} to {}	직진: {
 Strain relief	장력 완화
 Stretched	늘이기
 Strip (mm)	피복 제거(mm)
+Strip element {}	단자대 요소 {}
+Strip elements	단자대 요소
 Strip {} already has {} spare terminals	단자대 {}에 이미 예비 단자가 {}개 있습니다
 Stripping from (mm)	피복 제거 시작(mm)
 Stripping to (mm)	피복 제거 끝(mm)
@@ -2081,6 +2083,7 @@ Terminal of the motor circuit	모터 회로의 단자
 Terminal parts	단말 부품
 Terminal strip data of {} without terminals	단자가 없는 {}의 단자대 데이터
 Terminal strip overview	단자대 개요
+Terminal strip {}	단자대 {}
 Terminal strips and PLC addresses	단자대 및 PLC 주소
 Terminal {}	단자 {}
 Terminal, square (CH)	사각 단자(CH)

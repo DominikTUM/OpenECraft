@@ -2056,6 +2056,8 @@ Straight through from {} to {}, across from {} to {} and from {} to {}	Rakt fram
 Strain relief	Dragavlastning
 Stretched	Utsträckt
 Strip (mm)	Avskalning (mm)
+Strip element {}	Plintradselement {}
+Strip elements	Plintradselement
 Strip {} already has {} spare terminals	Plintraden {} har redan {} reservplintar
 Stripping from (mm)	Avisolering från (mm)
 Stripping to (mm)	Avisolering till (mm)
@@ -2153,6 +2155,7 @@ Terminal of the motor circuit	Plint i motorkretsen
 Terminal parts	Artiklar för ändar
 Terminal strip data of {} without terminals	Plintradsdata för {} utan plintar
 Terminal strip overview	Plintradsöversikt
+Terminal strip {}	Plintrad {}
 Terminal strips and PLC addresses	Plintrader och PLC-adresser
 Terminal {}	Plint {}
 Terminal, square (CH)	Plint, kvadratisk (CH)

@@ -1978,6 +1978,8 @@ Straight through from {} to {}, across from {} to {} and from {} to {}	直通：
 Strain relief	拉力释放
 Stretched	拉伸
 Strip (mm)	剥线 (mm)
+Strip element {}	端子排元件 {}
+Strip elements	端子排元件
 Strip {} already has {} spare terminals	端子排 {} 已有 {} 个备用端子
 Stripping from (mm)	起点端剥线长度 (mm)
 Stripping to (mm)	终点端剥线长度 (mm)
@@ -2074,6 +2076,7 @@ Terminal of the motor circuit	电机电路的端子
 Terminal parts	端子物料
 Terminal strip data of {} without terminals	{} 的端子排数据没有端子
 Terminal strip overview	端子排概览
+Terminal strip {}	端子排 {}
 Terminal strips and PLC addresses	端子排和 PLC 地址
 Terminal {}	端子 {}
 Terminal, square (CH)	方形端子 (CH)

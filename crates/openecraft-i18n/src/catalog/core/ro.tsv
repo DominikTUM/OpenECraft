@@ -2056,6 +2056,8 @@ Straight through from {} to {}, across from {} to {} and from {} to {}	Drept în
 Strain relief	Detensionare
 Stretched	Întins
 Strip (mm)	Dezizolare (mm)
+Strip element {}	Element al șirului de borne {}
+Strip elements	Elemente ale șirului de borne
 Strip {} already has {} spare terminals	Șirul de borne {} are deja {} borne de rezervă
 Stripping from (mm)	Dezizolare de la (mm)
 Stripping to (mm)	Dezizolare la (mm)
@@ -2153,6 +2155,7 @@ Terminal of the motor circuit	Borna circuitului motorului
 Terminal parts	Articole capete
 Terminal strip data of {} without terminals	Date de șir de borne pentru {} fără borne
 Terminal strip overview	Prezentare șiruri de borne
+Terminal strip {}	Șir de borne {}
 Terminal strips and PLC addresses	Șiruri de borne și adrese PLC
 Terminal {}	Bornă {}
 Terminal, square (CH)	Bornă, pătrată (CH)

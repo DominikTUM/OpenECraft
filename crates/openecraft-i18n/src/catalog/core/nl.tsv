@@ -2057,6 +2057,8 @@ Straight through from {} to {}, across from {} to {} and from {} to {}	Rechtdoor
 Strain relief	Trekontlasting
 Stretched	Uitgerekt
 Strip (mm)	Strippen (mm)
+Strip element {}	Klemmenstrookelement {}
+Strip elements	Klemmenstrookelementen
 Strip {} already has {} spare terminals	Klemmenstrook {} heeft al {} reserveklemmen
 Stripping from (mm)	Strippen van (mm)
 Stripping to (mm)	Strippen naar (mm)
@@ -2154,6 +2156,7 @@ Terminal of the motor circuit	Klem van de motorstroomkring
 Terminal parts	Artikelen draadeinden
 Terminal strip data of {} without terminals	Klemmenstrookgegevens van {} zonder klemmen
 Terminal strip overview	Overzicht klemmenstroken
+Terminal strip {}	Klemmenstrook {}
 Terminal strips and PLC addresses	Klemmenstroken en PLC-adressen
 Terminal {}	Klem {}
 Terminal, square (CH)	Klem, vierkant (CH)
