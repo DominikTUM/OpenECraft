@@ -219,8 +219,11 @@ Un niveau groupe selon la structure (`LevelKey::Structure`, en JSON
 (`{"by": {"format": "…"}}`) ; sans niveaux, la vue est une liste. `leaf` est le titre d'un
 objet sous forme de format, `sorts` donnent l'ordre, et chacune des `inputs` est un texte
 qui garde les objets dont l'un de ses formats (`of`) le contient. Le plugin intégré
-`project_views` apporte `devices_by_structure` et `devices_by_type`, et pour les pages
-`pages` et `pages_by_structure` (niveaux `section`, `page_tree` et `panel_layout`) ; un projet garde ses
+`project_views` apporte `devices_by_structure` et `devices_by_type`, pour les pages
+`pages` et `pages_by_structure` (niveaux `section`, `page_tree` et `panel_layout`), ainsi que `connections` et `cables`. La
+racine `wire_unit` liste les unités de numérotation des liaisons, issues de l'analyse ; une unité est
+l'objet `wire:<id>` de son premier fil et ses formats lisent `wire.number`, `wire.points` et
+`wire.name`. Un projet garde ses
 propres vues (`forms.view_defs`), que `define_view` enregistre et que `delete_view`
 supprime. `Plugins::views_of(&prj)` liste les vues des plugins, puis celles du projet
 (`Plugins::view_of` en trouve une par son nom) ; un nom déjà listé est omis. `list_views`
