@@ -4075,7 +4075,9 @@ impl Project {
         let refined = self.preplanning.newest_format();
         // The builds before read part references without their ids and roles and would lose them on a save (roadmap 2.22).
         let part_refs = self.devices.values().any(|d| !d.parts.is_empty());
-        if tags || linked || buses || refined || part_refs || self.pages.iter().any(newest) || parked_newest || kept() || keyed || coupled || self.page_templates.iter().any(|t| holds(&t.content.conn_defs, &t.content.symbols)) {
+        // The builds before read no rows of built-in properties and would show their values empty (#1211).
+        let builtin_rows = self.property_rows.any_prop(|p| p.0 < 1 << 16);
+        if tags || linked || buses || refined || part_refs || builtin_rows || self.pages.iter().any(newest) || parked_newest || kept() || keyed || coupled || self.page_templates.iter().any(|t| holds(&t.content.conn_defs, &t.content.symbols)) {
             return NEWEST_FORMAT;
         }
         let parked_regions = parked().any(|item| matches!(item, options::Item::Page(pg) if !pg.regions.is_empty()));
@@ -4146,6 +4148,8 @@ impl Project {
                 self.upgrade_bus_ids();
                 let floor = self.property_rows.next_prop_above((self.client as u32 + 1) << 16);
                 self.property_db.assign_ids_above(self.client, floor);
+                // Values of files before format 4, and of built-in quantities before #1211, become rows.
+                self.move_values_to_rows();
             });
             let symbols = crate::phases::time("symbol table", || self.symbol_table());
             crate::phases::time("pins", || self.normalize_pins(&symbols));
