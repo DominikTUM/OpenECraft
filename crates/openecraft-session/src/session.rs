@@ -1560,6 +1560,7 @@ impl Session {
     /// objects under a client number registered with the new ID ([`copies::renew`]).
     pub fn new_project_id(&mut self) -> Result<String, String> {
         let id = copies::renew(self.file_name.as_deref().map(std::path::Path::new), || self.keep_counter())?;
+        self.take_project_id(id.clone());
         // The number taken is no change: it is written with the next one.
         let saved = !self.dirty();
         self.work_on_copy();
@@ -1567,6 +1568,39 @@ impl Session {
             self.mark_saved();
         }
         Ok(id)
+    }
+
+    /// The project takes the project ID `id`, the base of the GUIDs of its objects in
+    /// exchange files: no step of its own, nor a change to save.
+    pub fn take_project_id(&mut self, id: String) {
+        if self.prj.info.id == id {
+            return;
+        }
+        let saved = !self.dirty();
+        self.rebase(|p| {
+            let mut p = p.clone();
+            p.info.id.clone_from(&id);
+            p
+        });
+        if saved {
+            self.mark_saved();
+        }
+    }
+
+    /// The project is to be saved as `path`: saved as another file than its own, it becomes
+    /// a project of its own with a new project ID (that of a project folder saved over); a
+    /// project without an ID gets one with its first file. Returns the ID before, to take back
+    /// when the write fails.
+    pub fn id_for_save(&mut self, path: &str) -> String {
+        let before = self.prj.info.id.clone();
+        let renew = match self.file_name.as_deref() {
+            Some(file) => file != path,
+            None => before.is_empty(),
+        };
+        if renew {
+            self.take_project_id(layout::id_at(std::path::Path::new(path)));
+        }
+        before
     }
 
     /// Keeps the counter of a working copy in the computer's record; done before every
