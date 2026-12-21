@@ -34,7 +34,7 @@ pub fn trade_of(check: &str) -> &'static str {
     match check {
         "assembly_cycle" | "variant_cycle" | "part_number_case" | "accessories" | "required_accessories" | "integration" | "foreign_keys" | "structure" | "irregular_tags"
         | "representation_types" | "page_numbers" | "letter_codes" | "translations" | "readability" | "moved_lines" | "expensive_formats" | "standards"
-        | "property_arrangements" | "preplanning" | "plot_frame_areas" => "",
+        | "property_arrangements" | "preplanning" | "plot_frame_areas" | "values_at_disallowed_levels" => "",
         "mounting_pages" | "duct_fill" | "climate" | "temperature_rise" | "enclosure_models" | "separation" | "mounting_marks" | "routing_3d" => "mechanical",
         "fluid_and_process" => "fluid",
         "buildings" | "installation" => "installation",
@@ -136,6 +136,7 @@ pub fn builtin() -> Vec<Check> {
         entry("moved_lines", tr_const!("Lines left by a move"), |prj, _| check_moved_lines(prj)),
         Check::declared("expensive_formats", tr_const!("Expensive formats"), |prj| prj.property_db.clone(), check_expensive_formats),
         Check::declared("standards", tr_const!("Items from standards further down the list"), |prj| (prj.standards.clone(), used_library_keys(prj)), |(standards, used)| check_standards(&Project { standards: standards.clone(), ..Project::default() }, used)),
+        Check::declared("values_at_disallowed_levels", tr_const!("Property values at levels no longer allowed"), openecraft_core::properties::disallowed_values, |found| check_disallowed_values(found)).explained(tr_const!("The definition of a property was narrowed to fewer levels, but values set before stay at a level it no longer allows. They no longer apply and cannot be changed; they apply again when the level is allowed again. Fix: remove them, or allow the level in the property definition again.")),
         Check::declared("property_arrangements", tr_const!("Property arrangements"), |prj| (prj.property_db.clone(), prj.scheme_usage(), prj.library_ids.get(openecraft_core::props::KIND).cloned().unwrap_or_default()), |(db, used, ids)| db.unused_schemes(used, &|name| ids.get(name).cloned().unwrap_or_else(|| Project::derived_library_id(openecraft_core::props::KIND, name))).into_iter().map(|s| openecraft_core::issue!(Severity::Info, None, "Property arrangement {} is not used", s.name)).collect()).explained(tr_const!("No object of the project uses this property arrangement. Fix: assign it where it is needed, or delete it from the project.")),
     ];
     checks.into_iter().map(|c| { let trade = trade_of(&c.name); c.of_trade(trade) }).collect()
@@ -839,6 +840,25 @@ fn check_expensive_formats(db: &openecraft_core::properties::Library) -> Vec<Iss
     openecraft_core::block_format::expensive_in(db)
         .into_iter()
         .map(|(key, steps)| openecraft_core::issue!(Severity::Warning, None, "The format of {} takes about {} steps, more than {}", key, steps, limit))
+        .collect()
+}
+
+/// One warning per property and level with values its definition no longer allows, each with the quick fix that
+/// removes them all ([`openecraft_core::properties::remove_disallowed_values`]).
+fn check_disallowed_values(found: &[(String, openecraft_core::properties::OverrideLevel, usize)]) -> Vec<Issue> {
+    use openecraft_core::properties::OverrideLevel;
+    let fix = || openecraft_core::issue::Fix::with_ids(openecraft_core::issue::IssueText::Template { key: tr_const!("Remove the property values at levels no longer allowed"), args: Vec::new() }, "remove_disallowed_values", &[]);
+    found
+        .iter()
+        .map(|(key, level, n)| {
+            let issue = match level {
+                OverrideLevel::Project => openecraft_core::issue!(Severity::Warning, None, "{} keeps values for the project that its definition no longer allows ({} in all)", key, n),
+                OverrideLevel::Function => openecraft_core::issue!(Severity::Warning, None, "{} keeps values in function definitions that its definition no longer allows ({} in all)", key, n),
+                OverrideLevel::Object => openecraft_core::issue!(Severity::Warning, None, "{} keeps values on single objects that its definition no longer allows ({} in all)", key, n),
+            };
+            // The number changes as values come and go; the finding stays the same.
+            issue.discriminated(format!("{key} {}", level.key())).fixed_by(fix())
+        })
         .collect()
 }
 
