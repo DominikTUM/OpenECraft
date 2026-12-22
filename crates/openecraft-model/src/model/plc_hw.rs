@@ -214,8 +214,8 @@ pub struct BusConnection {
     pub network_name: String,
     pub a: PortRef,
     pub b: PortRef,
-    /// Cable tag (cables of the project).
-    pub cable: String,
+    /// Cable tag (cables of the project), bound to the cable by id.
+    pub cable: super::device_ref::CableText,
 }
 
 /// One end of a bus connection: a port of a station.
@@ -523,6 +523,8 @@ impl Hardware {
                 c.network_name = self.bus_name(c.bus).to_string();
             }
             c.bus = 0;
+            // The cable by its tag alone: the id of its cable is this project's.
+            c.cable.set(c.cable.to_string());
             for p in [&mut c.a, &mut c.b] {
                 p.station_name = self.port_station(p).to_string();
                 p.station = 0;
