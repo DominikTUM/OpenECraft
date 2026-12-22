@@ -2592,6 +2592,7 @@ The PLC has no input or output {}	PLC:ssä ei ole tuloa eikä lähtöä {}
 The SolidCraft design has no bodies	SolidCraft-mallissa ei ole kappaleita
 The SolidCraft design is damaged	SolidCraft-malli on vaurioitunut
 The SolidCraft design was saved without its model: save it in SolidCraft with the model cache	SolidCraft-malli on tallennettu ilman laskettua mallia: tallenna se SolidCraftissa mallivälimuistin kanssa
+The Visio file contains no pages	Visio-tiedosto ei sisällä sivuja
 The address {} is out of range	Osoite {} on sallitun alueen ulkopuolella
 The answer is OK, Not OK or Not applicable, not {}	Vastaus on OK, Ei OK tai Ei sovellu, ei {}
 The archive contains no project	Arkisto ei sisällä projektia
@@ -3001,6 +3002,8 @@ Vibration	Värähtely
 Vibration resistance	Värähtelynkesto
 View projects	Katsele projekteja
 Violations	Rikkomukset
+Visio drawing (.vsdx)	Visio-piirustus (.vsdx)
+Visio drawing (.vsdx, .vdx)	Visio-piirustus (.vsdx, .vdx)
 Volt	Voltti
 Volt-ampere	Volttiampeeri
 Voltage drop (V)	Jännitteenalenema (V)
@@ -3247,6 +3250,7 @@ yellow	keltainen
 {} ({}): Cu {} x {} mm, {} pieces, developed length {} mm	{} ({}): Cu {} x {} mm, {} kpl, oikaistu pituus {} mm
 {} A of the commercial unit are above the {} A of direct metering: transformer-rated metering	Liiketilan {} A ylittää suorakytkentäisen mittauksen rajan {} A: virtamuuntajamittaus
 {} A, 30 mA, type {}	{} A, 30 mA, tyyppi {}
+{} Visio geometry rows of an unknown kind were left out	{} tuntemattoman tyyppistä Visio-geometriariviä jätettiin pois
 {} already has a value that wins over its format	Kohteella {} on jo arvo, joka ohittaa sen muotoilun
 {} already has values	Kohteella {} on jo arvoja
 {} and {} are not selective	{} ja {} eivät ole selektiivisiä
@@ -3443,6 +3447,7 @@ yellow	keltainen
 {} s	{} s
 {} schematic pages could not be drawn and were left out	{} piirikaaviosivua ei voitu piirtää ja ne jätettiin pois
 {} schematic pages could not be read and were left out	{} piirikaaviosivua ei voitu lukea ja ne jätettiin pois
+{} shapes take their geometry from a master (stencil), which is not read: only their texts were imported	{} muotoa saa geometriansa perusmuodosta (kaavaimesta), jota ei lueta: vain niiden tekstit tuotiin
 {} sheets are floor plans with {} rooms, {} doors and {} devices in them	Pohjapiirroslehtiä: {}; tiloja: {}, ovia: {}, laitteita: {}
 {} single part assignments converted to part lists	{} yksittäistä osan määritystä muunnettiin osaluetteloiksi
 {} socket outlets, switches, lights and heating elements are not in the schematic	{} pistorasiaa, kytkintä, valaisinta ja lämmityselementtiä ei ole piirikaaviossa
