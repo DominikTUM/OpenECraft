@@ -136,7 +136,10 @@ impl App {
                     });
                     ui.end_row();
                     ui.label(tr("Device tag"));
-                    ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.tag, 120.0));
+                    let mut tag = st.tag.to_string();
+                    if ui.add(openecraft_ui::ui_kit::text_field(ui, &mut tag, 120.0)).changed() {
+                        st.tag.set(tag);
+                    }
                     ui.label(tr("Head (CPU / coupler)"));
                     combo(ui, "plchead", &mut st.device, &heads, 200.0);
                     ui.end_row();

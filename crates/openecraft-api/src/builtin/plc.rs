@@ -319,12 +319,14 @@ fn set_station(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
                 st.bus = bus;
                 st.network_name.clear();
             }
+            if let Some(v) = a.str("tag").filter(|v| st.tag != *v) {
+                st.tag.set(v);
+            }
             if let Some(c) = controller {
                 st.controller = c;
                 st.controller_name.clear();
             }
             for (key, field) in [
-                ("tag", &mut st.tag),
                 ("device", &mut st.device),
                 ("address", &mut st.address),
                 ("comment", &mut st.comment),
