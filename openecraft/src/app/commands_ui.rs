@@ -162,6 +162,11 @@ impl App {
             Cmd::ResetBasePoint => self.page_id().is_some_and(|id| self.editor.coords.base_on(id).is_some()),
             // The keys reach the page of the main window, as for Enter coordinates.
             Cmd::KeyboardCursor => self.cmd_enabled(Cmd::SetBasePoint) && self.shell.windows.find(self.active_doc).is_none(),
+            Cmd::TextMode if self.active_doc == Pane::LayoutView => {
+                let view = self.panel_ui.view;
+                ((view == crate::panel_ui::View::Front && !self.panel_ui.in_room) || (view == crate::panel_ui::View::Plan && self.panel_ui.in_room)) && !self.closed
+            }
+            Cmd::TextMode => pages > 0 && self.active_doc.is_page() && !self.closed,
             _ => true,
         }
     }
@@ -229,6 +234,8 @@ impl App {
             Cmd::SnapCentre => self.editor.snap_kinds.has(SnapKind::Centre),
             Cmd::GridUnits => self.editor.coords.grid_units,
             Cmd::KeyboardCursor => self.editor.key_cursor.active(),
+            Cmd::TextMode if self.active_doc == Pane::LayoutView => self.panel_ui.text_mode(),
+            Cmd::TextMode => self.editor.text_mode,
             Cmd::SetBasePoint => self.editor.coords.picking_base,
             Cmd::Grid => self.editor.show_grid,
             Cmd::FreezePage => self.page_frozen(),
@@ -690,6 +697,15 @@ impl App {
             }
             Cmd::GridUnits => self.editor.coords.grid_units = !self.editor.coords.grid_units,
             Cmd::KeyboardCursor => self.editor.key_cursor.toggle(),
+            Cmd::TextMode if self.active_doc == Pane::LayoutView => {
+                let on = !self.panel_ui.text_mode();
+                if !self.panel_ui.set_text_mode(&self.session.prj, on) {
+                    self.notify(ctx, tr("Text mode works in the front view of an enclosure and in the floor plan of a room"));
+                }
+            }
+            Cmd::TextMode => {
+                self.editor.set_text_mode(!self.editor.text_mode);
+            }
             Cmd::KeepConnections => self.editor.keep_connections = !self.editor.keep_connections,
             Cmd::Route => {
                 self.editor.autoroute = !self.editor.autoroute;
@@ -1566,7 +1582,13 @@ impl App {
                 }
                 // Plain keys only act on the page (and never while typing).
                 let plain = keys.iter().all(crate::shortcuts::Shortcut::page_only);
-                if (typing && !keys.iter().any(|k| k.command || k.alt)) || (plain && !page_active) {
+                // Alt+arrow moves the texts of text mode in small steps.
+                if (self.editor.text_mode || self.panel_ui.text_mode()) && matches!(d.cmd, Cmd::ViewBack | Cmd::ViewForward) {
+                    continue;
+                }
+                // Text mode also in the front view of the panel layout.
+                let layout_text = d.cmd == Cmd::TextMode && self.active_doc == Pane::LayoutView;
+                if (typing && !keys.iter().any(|k| k.command || k.alt)) || (plain && !page_active && !layout_text) {
                     continue;
                 }
                 // The keys a text field edits with stay with it (Alt+Left, Ctrl+Delete).

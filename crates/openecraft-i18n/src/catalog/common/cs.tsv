@@ -130,6 +130,7 @@ Connection points	Přípojné body
 Connection points: {}	Přípojné body: {}
 Connections	Spojení
 Connector	Konektor
+Contact image	Zrcadlo kontaktů
 Contact voltage UB (V)	Dotykové napětí UB (V)
 Contactor	Stykač
 Contacts bounce when they close	Kontakty při sepnutí zakmitávají
@@ -333,6 +334,7 @@ Jumper	Propojka
 Key	Klíč
 Key of the setting, e.g. project.warn_moved or warn_moved	Klíč nastavení, např. project.warn_moved nebo warn_moved
 Kind	Druh
+Label	Popisek
 Language	Jazyk
 Languages	Jazyky
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Největší povolené hodnocení oslnění (UGR), 10 až 40; 0: hodnota využití
@@ -535,6 +537,7 @@ Orientation	Orientace
 Other	Ostatní
 Other aspect	Jiný aspekt
 Outer diameter	Vnější průměr
+Outline	Obrys
 Output	Výstup
 Output file; without it the content is returned	Výstupní soubor; bez něj se obsah vrátí
 Output voltage (V)	Výstupní napětí (V)
@@ -834,6 +837,7 @@ Test instrument	Měřicí přístroj
 Test instruments (IEC 61557)	Měřicí přístroje (IEC 61557)
 Tested by	Zkoušel
 Text	Text
+Text height in mm	Výška textu v mm
 Text to find	Hledaný text
 Texts	Texty
 The PLC plugin is switched off	Plugin PLC je vypnutý

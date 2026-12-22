@@ -611,7 +611,6 @@ Connectors	Złącza
 Connects free connection points of the selected symbols with facing ones	Łączy wolne punkty połączeń zaznaczonych symboli ze zwróconymi do nich punktami
 Connects to the project server and shows its projects, without the project of the last session	Łączy się z serwerem projektów i pokazuje jego projekty, bez projektu z ostatniej sesji
 Consecutive addresses from the start byte, in schematic order	Kolejne adresy od bajtu początkowego, w kolejności schematu
-Contact image	Obraz styków
 Contact image of coils and overload relays	Obraz styków cewek i przekaźników termicznych
 Contact image placed by hand	Obraz styków umieszczony ręcznie
 Contacts with connection points	Styki z punktami połączeń
@@ -1429,7 +1428,6 @@ KiCad board imported as device {} on page {}: {} connection points	Zaimportowano
 KiCad import failed: {}	Import KiCad nie powiódł się: {}
 KiCad netlist	Lista połączeń KiCad
 LM Studio (on this computer)	LM Studio (na tym komputerze)
-Label	Etykieta
 Label (grey)	Etykieta (szara)
 Label field	Pole etykiety
 Labeling scheme	Schemat oznaczania
@@ -1985,7 +1983,6 @@ Outer walls	Ściany zewnętrzne
 Outgoing point	Punkt wychodzący
 Outlets	Gniazda
 Outlets, switches, heating	Gniazda, łączniki, ogrzewanie
-Outline	Obrys
 Outlines	Obrysy
 Output bytes	Bajty wyjściowe
 Output failed: {}	Wyprowadzanie nie powiodło się: {}

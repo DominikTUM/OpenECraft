@@ -130,6 +130,7 @@ Connection points	Aansluitpunten
 Connection points: {}	Aansluitpunten: {}
 Connections	Verbindingen
 Connector	Connector
+Contact image	Contactspiegel
 Contact voltage UB (V)	Aanraakspanning UB (V)
 Contactor	Magneetschakelaar
 Contacts bounce when they close	Contacten denderen bij het sluiten
@@ -333,6 +334,7 @@ Jumper	Brug
 Key	Sleutel
 Key of the setting, e.g. project.warn_moved or warn_moved	Sleutel van de instelling, bijv. project.warn_moved of warn_moved
 Kind	Soort
+Label	Label
 Language	Taal
 Languages	Talen
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Grootste toegestane verblindingswaarde (UGR), 10 tot 40; 0: die van het gebruik
@@ -535,6 +537,7 @@ Orientation	Oriëntatie
 Other	Overig
 Other aspect	Ander aspect
 Outer diameter	Buitendiameter
+Outline	Contour
 Output	Uitgang
 Output file; without it the content is returned	Uitvoerbestand; zonder dit bestand wordt de inhoud geretourneerd
 Output voltage (V)	Uitgangsspanning (V)
@@ -834,6 +837,7 @@ Test instrument	Meetinstrument
 Test instruments (IEC 61557)	Meetinstrumenten (IEC 61557)
 Tested by	Getest door
 Text	Tekst
+Text height in mm	Teksthoogte in mm
 Text to find	Te zoeken tekst
 Texts	Teksten
 The PLC plugin is switched off	De PLC-plugin is uitgeschakeld

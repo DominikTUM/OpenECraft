@@ -130,6 +130,7 @@ Connection points	Anslutningspunkter
 Connection points: {}	Anslutningspunkter: {}
 Connections	Förbindelser
 Connector	Kontaktdon
+Contact image	Kontaktavbildning
 Contact voltage UB (V)	Beröringsspänning UB (V)
 Contactor	Kontaktor
 Contacts bounce when they close	Kontakterna studsar när de sluter
@@ -333,6 +334,7 @@ Jumper	Bygel
 Key	Nyckel
 Key of the setting, e.g. project.warn_moved or warn_moved	Inställningens nyckel, t.ex. project.warn_moved eller warn_moved
 Kind	Typ
+Label	Etikett
 Language	Språk
 Languages	Språk
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Största tillåtna bländningsvärdering (UGR), 10 till 40; 0: den för användningen
@@ -535,6 +537,7 @@ Orientation	Orientering
 Other	Övrigt
 Other aspect	Annan aspekt
 Outer diameter	Ytterdiameter
+Outline	Kontur
 Output	Utgång
 Output file; without it the content is returned	Utdatafil; utan den returneras innehållet
 Output voltage (V)	Utspänning (V)
@@ -834,6 +837,7 @@ Test instrument	Mätinstrument
 Test instruments (IEC 61557)	Mätinstrument (IEC 61557)
 Tested by	Provad av
 Text	Text
+Text height in mm	Texthöjd i mm
 Text to find	Text att söka efter
 Texts	Texter
 The PLC plugin is switched off	PLC-pluginet är avstängt

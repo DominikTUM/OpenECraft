@@ -130,6 +130,7 @@ Connection points	Puncte de conexiune
 Connection points: {}	Puncte de conexiune: {}
 Connections	Conexiuni
 Connector	Conector
+Contact image	Imaginea contactelor
 Contact voltage UB (V)	Tensiune de atingere UB (V)
 Contactor	Contactor
 Contacts bounce when they close	Contactele vibrează la închidere
@@ -333,6 +334,7 @@ Jumper	Punte
 Key	Cheie
 Key of the setting, e.g. project.warn_moved or warn_moved	Cheia setării, de ex. project.warn_moved sau warn_moved
 Kind	Tip
+Label	Etichetă
 Language	Limbă
 Languages	Limbi
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Cel mai mare indice de orbire (UGR) admis, de la 10 la 40; 0: cel al utilizării
@@ -535,6 +537,7 @@ Orientation	Orientare
 Other	Altele
 Other aspect	Alt aspect
 Outer diameter	Diametru exterior
+Outline	Contur
 Output	Ieșire
 Output file; without it the content is returned	Fișier de ieșire; fără el, conținutul este returnat
 Output voltage (V)	Tensiune de ieșire (V)
@@ -834,6 +837,7 @@ Test instrument	Aparat de măsură
 Test instruments (IEC 61557)	Aparate de măsură (IEC 61557)
 Tested by	Verificat de
 Text	Text
+Text height in mm	Înălțimea textului în mm
 Text to find	Text de căutat
 Texts	Texte
 The PLC plugin is switched off	Pluginul PLC este dezactivat

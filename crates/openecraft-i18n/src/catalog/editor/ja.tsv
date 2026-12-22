@@ -599,7 +599,6 @@ Connectors	コネクター
 Connects free connection points of the selected symbols with facing ones	選択したシンボルの空き接続ポイントを、向かい合う接続ポイントと接続します
 Connects to the project server and shows its projects, without the project of the last session	プロジェクトサーバーに接続してプロジェクトを表示します。前回のセッションのプロジェクトは開きません
 Consecutive addresses from the start byte, in schematic order	開始バイトからの連続アドレス (回路図の順序)
-Contact image	接点イメージ
 Contact image of coils and overload relays	コイルと熱動形過負荷継電器の接点イメージ
 Contact image placed by hand	手動で配置した接点イメージ
 Contacts with connection points	接続ポイント付きの接点
@@ -1394,7 +1393,6 @@ Keys and gestures	キーとジェスチャー
 Keys of the 3D view	3D ビューのキー
 Keywords: {}	キーワード: {}
 LM Studio (on this computer)	LM Studio (このコンピューター上)
-Label	ラベル
 Label (grey)	ラベル (グレー)
 Label field	ラベルフィールド
 Labeling scheme	ラベリングスキーム
@@ -1938,7 +1936,6 @@ Outer walls	外壁
 Outgoing point	出力点
 Outlets	コンセント
 Outlets, switches, heating	コンセント、スイッチ、暖房
-Outline	輪郭
 Outlines	輪郭
 Output bytes	出力バイト
 Output failed: {}	出力に失敗しました: {}

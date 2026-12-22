@@ -414,7 +414,6 @@ At the origin	Im Ursprung	À l'origine	En el origen
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	Am Einspeisepunkt: Ik3 max {} kA, Ik1 min {} kA	Au point d'alimentation : Ik3 max {} kA, Ik1 min {} kA	En el punto de alimentación: Ik3 máx {} kA, Ik1 mín {} kA
 At the top level	Auf oberster Ebene	Au niveau supérieur	En el nivel superior
 Attach an enclosure here	Hier ein Gehäuse anreihen	Juxtaposer une enveloppe ici	Alinear una envolvente aquí
-Attribute block	Attributblock	Bloc d’attributs	Bloque de atributos
 Auto-connect	Autoverbinden	Connexion auto	Autoconexión
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Autoverbinden hat keinen freien Anschlusspunkt gegenüber seinen Armen gefunden: die fehlenden Verbindungslinien dorthin zeichnen oder es in einer Linie mit freien Anschlusspunkten setzen	La connexion auto n'a trouvé aucun point de connexion libre face à ses bras : tracez les fils manquants jusqu'à lui, ou placez-le dans l'alignement de points de connexion libres	La autoconexión no encontró ningún punto de conexión libre frente a sus brazos: dibuje los cables que faltan hasta él, o colóquelo alineado con puntos de conexión libres
 Auto-connect selection	Auswahl autoverbinden	Connecter automatiquement la sélection	Autoconectar la selección
@@ -435,6 +434,7 @@ Back	Zurück	Retour	Atrás
 Back to a rectangle of the room's width and depth	Zurück zu einem Rechteck aus Breite und Tiefe des Raums	Revenir à un rectangle de la largeur et de la profondeur de la salle	Volver a un rectángulo del ancho y la profundidad de la sala
 Back to its automatic place	Zurück an seinen automatischen Platz	Retour à son emplacement automatique	Volver a su posición automática
 Back to main window	Zurück ins Hauptfenster	Retour dans la fenêtre principale	Volver a la ventana principal
+Back to the automatic place and settings	Zurück an den automatischen Platz und zu den automatischen Einstellungen	Retour à la place et aux réglages automatiques	Volver a la posición y los ajustes automáticos
 Back to the even columns and rows	Zurück zu gleichmäßigen Spalten und Zeilen	Revenir aux colonnes et lignes régulières	Volver a columnas y filas uniformes
 Back to the project (Esc)	Zurück zum Projekt (Esc)	Retour au projet (Échap)	Volver al proyecto (Esc)
 Back to the workspace (Esc)	Zurück zum Arbeitsbereich (Esc)	Retour à l'espace de travail (Échap)	Volver al espacio de trabajo (Esc)
@@ -482,6 +482,7 @@ Bottom of the enclosure (without plinth) above the floor; heights are checked wh
 Bottom right	Unten rechts	En bas à droite	Abajo a la derecha
 Boundary	Grenze	Limite	Límite
 Bounds	Grenzen	Bornes	Límites
+Box width; the text wraps at it (0: as wide as the text)	Breite des Textkastens; der Text bricht an ihr um (0: so breit wie der Text)	Largeur du cadre ; le texte revient à la ligne à cette largeur (0 : aussi large que le texte)	Ancho del cuadro; el texto se ajusta a él (0: tan ancho como el texto)
 Boxes	Dosen	Boîtes	Cajas
 Breaking capacity against the short-circuit current at each protective device of the mains, disconnection at the lowest fault current at the end of its circuit, short-circuit withstand of the cables and selectivity with the device upstream.	Schaltvermögen gegen den Kurzschlussstrom an jedem Schutzorgan des Netzes, Abschaltung beim kleinsten Fehlerstrom am Ende seines Stromkreises, Kurzschlussfestigkeit der Leitungen und Selektivität zum vorgeschalteten Schutzorgan.	Pouvoir de coupure face au courant de court-circuit à chaque appareil de protection du réseau, coupure au courant de défaut minimal en bout de circuit, tenue au court-circuit des câbles et sélectivité avec l'appareil amont.	Poder de corte frente a la corriente de cortocircuito en cada dispositivo de protección de la red, desconexión con la corriente de defecto mínima al final de su circuito, resistencia al cortocircuito de los cables y selectividad con el dispositivo aguas arriba.
 Bridge: four wires; the connection comes in at one side and goes to the three others, the opposite side first	Brücke: vier Verbindungslinien; die Verbindung kommt an einer Seite an und geht zu den drei anderen, zuerst zur gegenüberliegenden	Pont : quatre fils ; la liaison arrive d'un côté et va vers les trois autres, le côté opposé d'abord	Puente: cuatro cables; la conexión entra por un lado y va a los otros tres, primero al lado opuesto
@@ -513,7 +514,6 @@ Byte order mark	Byte-Order-Mark	Marque d'ordre des octets	Marca de orden de byte
 CCF	CCF	CCF	CCF
 CSV or Excel	CSV oder Excel	CSV ou Excel	CSV o Excel
 CSV or JSON from another system; known numbers are updated	CSV oder JSON aus einem anderen System; bekannte Nummern werden aktualisiert	CSV ou JSON d'un autre système ; les numéros connus sont mis à jour	CSV o JSON de otro sistema; los números conocidos se actualizan
-Cabinet	Schrank	Armoire	Armario
 Cabinet system	Schranksystem	Système d'armoire	Sistema de armario
 Cabinets	Schränke	Armoires	Armarios
 Cabinets in the room	Schaltschränke im Raum	Armoires dans la salle	Armarios en la sala
@@ -844,7 +844,6 @@ Connectors	Stecker	Connecteurs	Conectores
 Connects free connection points of the selected symbols with facing ones	Verbindet freie Anschlüsse der ausgewählten Symbole mit gegenüberliegenden	Relie les connexions libres des symboles sélectionnés à celles en vis-à-vis	Conecta los puntos de conexión libres de los símbolos seleccionados con los enfrentados
 Connects to the project server and shows its projects, without the project of the last session	Verbindet mit dem Projektserver und zeigt seine Projekte, ohne das Projekt der letzten Sitzung	Se connecte au serveur de projets et affiche ses projets, sans le projet de la dernière session	Se conecta al servidor de proyectos y muestra sus proyectos, sin el proyecto de la última sesión
 Consecutive addresses from the start byte, in schematic order	Aufeinanderfolgende Adressen ab dem Startbyte, in Schaltplan-Reihenfolge	Adresses consécutives à partir de l'octet de départ, dans l'ordre du schéma	Direcciones consecutivas desde el byte inicial, en el orden del esquema
-Contact image	Kontaktspiegel	Image de contacts	Imagen de contactos
 Contact image below coils	Kontaktspiegel unter Spulen	Image de contacts sous les bobines	Imagen de contactos bajo las bobinas
 Contact image of coils and overload relays	Kontaktspiegel von Spulen und Motorschutzrelais	Image de contacts des bobines et des relais thermiques	Imagen de contactos de bobinas y relés térmicos
 Contact image placed by hand	Kontaktspiegel von Hand platziert	Image de contacts placée manuellement	Imagen de contactos colocada a mano
@@ -1076,7 +1075,6 @@ Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Gerätebeschr
 Device groups	Gerätegruppen	Groupes d'appareils	Grupos de dispositivos
 Device links	Betriebsmittel-Links	Liens vers les appareils	Enlaces a dispositivos
 Device markers	Betriebsmittelschilder	Repères d'appareils	Marcadores de equipos
-Device name only	Nur Gerätename	Nom d'appareil seul	Solo nombre del dispositivo
 Device number	Gerätenummer	Numéro d'appareil	Número de dispositivo
 Device numbering	Betriebsmittel nummerieren	Numérotation des appareils	Numeración de dispositivos
 Device numbering…	Betriebsmittel nummerieren…	Numérotation des appareils…	Numeración de dispositivos…
@@ -1123,6 +1121,7 @@ Direction the modules face, counter-clockwise seen from above (0: towards the fr
 Dirt on the glass	Verschmutzung des Glases	Salissure du vitrage	Suciedad del vidrio
 Disabled	Deaktiviert	Désactivé	Desactivado
 Discard draft	Entwurf verwerfen	Abandonner le brouillon	Descartar borrador
+Discard the changes made since text mode began	Änderungen seit Beginn des Textmodus verwerfen	Abandonner les modifications faites depuis le début du mode texte	Descartar los cambios hechos desde que empezó el modo de texto
 Disconnection of distribution circuits	Abschaltung von Verteilerstromkreisen	Coupure des circuits de distribution	Desconexión de circuitos de distribución
 Disconnection of final circuits	Abschaltung von Endstromkreisen	Coupure des circuits terminaux	Desconexión de circuitos finales
 Display unit; values are stored in SI	Anzeigeeinheit; die Werte werden in SI gespeichert	Unité d'affichage ; les valeurs sont enregistrées en SI	Unidad de visualización; los valores se guardan en SI
@@ -1886,7 +1885,6 @@ KiCad import failed: {}	KiCad-Import fehlgeschlagen: {}	Échec de l'import KiCad
 KiCad netlist	KiCad-Netzliste	Liste d'équipotentielles KiCad	Lista de redes de KiCad
 L1 brown, L2 black, L3 grey, N blue, PE green and yellow; without, everything black as printed (the conductor is written at every terminal)	L1 braun, L2 schwarz, L3 grau, N blau, PE grün-gelb; ohne alles schwarz wie gedruckt (der Leiter steht an jeder Klemme)	L1 marron, L2 noir, L3 gris, N bleu, PE vert-jaune ; sans, tout en noir comme imprimé (le conducteur est écrit à chaque borne)	L1 marrón, L2 negro, L3 gris, N azul, PE verde-amarillo; sin ello, todo en negro como impreso (el conductor figura en cada borne)
 LM Studio (on this computer)	LM Studio (auf diesem Computer)	LM Studio (sur cet ordinateur)	LM Studio (en este equipo)
-Label	Beschriftung	Libellé	Etiqueta
 Label (grey)	Beschriftung (grau)	Libellé (gris)	Etiqueta (gris)
 Label field	Beschriftungsfeld	Champ de libellé	Campo de etiqueta
 Labeling scheme	Beschriftungsschema	Schéma de repérage	Esquema de marcado
@@ -2590,7 +2588,6 @@ Outer walls	Außenwände	Murs extérieurs	Paredes exteriores
 Outgoing point	Abgehender Punkt	Point sortant	Punto saliente
 Outlets	Dosen	Prises	Tomas
 Outlets, switches, heating	Dosen, Schalter, Heizung	Prises, interrupteurs, chauffage	Tomas, interruptores, calefacción
-Outline	Kontur	Contour	Contorno
 Outlines	Konturen	Contours	Contornos
 Output bytes	Ausgangsbytes	Octets de sortie	Bytes de salida
 Output failed: {}	Ausgabe fehlgeschlagen: {}	Échec de la sortie : {}	La emisión ha fallado: {}
@@ -2855,7 +2852,6 @@ Print current page…	Aktuelle Seite drucken…	Imprimer la page actuelle…	Imp
 Printed	Gedruckt	Imprimé	Impreso
 Printing and export	Drucken und Ausgabe	Impression et export	Impresión y exportación
 Priority	Priorität	Priorité	Prioridad
-Product designation levels	Produktkennzeichnungsebenen	Niveaux de désignation de produit	Niveles de designación de producto
 Production	Fertigung	Production	Producción
 Production wire list and bill of materials	Fertigungs-Leitungsliste und Stückliste	Liste de câblage de production et nomenclature	Lista de cableado de producción y lista de materiales
 Profile name	Profilname	Nom du profil	Nombre del perfil
@@ -3502,8 +3498,10 @@ Shows the fields the source changes in the item	Zeigt die Felder, die die Quelle
 Shows the glare rating (UGR) at the assumed seats of the rooms without observers, each looking the way the luminaires glare most	Zeigt die Blendungsbewertung (UGR) an den angenommenen Sitzplätzen der Räume ohne Beobachter, jeweils in der Blickrichtung, in der die Leuchten am stärksten blenden	Affiche l'indice d'éblouissement (UGR) aux places supposées des salles sans observateurs, chacune regardant dans la direction où les luminaires éblouissent le plus	Muestra el índice de deslumbramiento (UGR) en los asientos supuestos de las salas sin observadores, cada uno mirando hacia donde las luminarias deslumbran más
 Shows the illuminance at the points of the calculation, lx	Zeigt die Beleuchtungsstärke an den Punkten der Berechnung, lx	Affiche l'éclairement aux points du calcul, lx	Muestra la iluminancia en los puntos del cálculo, lx
 Shows the illuminance on the working plane as bands of colour	Zeigt die Beleuchtungsstärke auf der Nutzebene als Farbbänder	Affiche l'éclairement sur le plan utile en bandes de couleur	Muestra la iluminancia en el plano de trabajo como bandas de color
+Shows the labels of the selection to place, turn and format them	Zeigt die Beschriftungen der Auswahl, um sie zu platzieren, zu drehen und zu formatieren	Affiche les étiquettes de la sélection pour les placer, les tourner et les mettre en forme	Muestra los rótulos de la selección para colocarlos, girarlos y darles formato
 Shows the levels beside each other, in 3D as they stand	Zeigt die Etagen nebeneinander, in 3D so, wie sie stehen	Affiche les niveaux côte à côte, en 3D tels qu'ils se trouvent	Muestra los niveles uno al lado del otro, en 3D tal como están
 Shows the lines of equal illuminance between the bands	Zeigt die Linien gleicher Beleuchtungsstärke zwischen den Bändern	Affiche les lignes d'égal éclairement entre les bandes	Muestra las líneas de igual iluminancia entre las bandas
+Shows the names of the plant layout to place, turn and format them (Shift+T); Esc ends	Zeigt die Namen im Anlagenlayout, um sie zu platzieren, zu drehen und zu formatieren (Umschalt+T); Esc beendet	Affiche les noms du plan d'installation pour les placer, les tourner et les mettre en forme (Maj+T) ; Échap termine	Muestra los nombres del plano de la instalación para colocarlos, girarlos y darles formato (Mayús+T); Esc termina
 Shows the next tab of the tabs the pane in use is one of	Zeigt die nächste Registerkarte der Registerkarten, zu denen das verwendete Fenster gehört	Affiche l'onglet suivant parmi les onglets dont fait partie le panneau utilisé	Muestra la pestaña siguiente de las pestañas a las que pertenece el panel en uso
 Shows the observer in the lighting view	Zeigt den Beobachter in der Beleuchtungsansicht	Affiche l'observateur dans la vue d'éclairage	Muestra el observador en la vista de iluminación
 Shows the page and the 3D view side by side in this workspace	Zeigt die Seite und die 3D-Ansicht in diesem Arbeitsbereich nebeneinander	Affiche la page et la vue 3D côte à côte dans cet espace de travail	Muestra la página y la vista 3D una al lado de la otra en este espacio de trabajo
@@ -3519,6 +3517,8 @@ Shows the rooms over the year of weather of the plot: at each point of their wor
 Shows the rooms over the year of weather of the plot: at each point of their working planes the share in percent of the hours of use in which the daylight alone reaches the required illuminance	Zeigt die Räume über das Wetterjahr des Grundstücks: an jedem Punkt ihrer Nutzebenen den Anteil der Nutzungsstunden in Prozent, in denen das Tageslicht allein die geforderte Beleuchtungsstärke erreicht	Affiche les salles sur l'année météorologique du terrain : en chaque point de leurs plans utiles, la part en pour cent des heures d'utilisation où la lumière du jour seule atteint l'éclairement requis	Muestra las salas a lo largo del año meteorológico de la parcela: en cada punto de sus planos de trabajo, la parte en porcentaje de las horas de uso en que la luz diurna sola alcanza la iluminancia requerida
 Shows the rooms with their luminaires and the daylight together: the illuminance on their working planes at the illuminance outside of the plot under an overcast sky	Zeigt die Räume mit ihren Leuchten und dem Tageslicht zusammen: die Beleuchtungsstärke auf ihren Nutzebenen bei der Beleuchtungsstärke im Freien des Grundstücks unter bedecktem Himmel	Affiche les salles avec leurs luminaires et la lumière du jour ensemble : l'éclairement sur leurs plans utiles pour l'éclairement extérieur du terrain sous un ciel couvert	Muestra las salas con sus luminarias y la luz diurna juntas: la iluminancia en sus planos de trabajo con la iluminancia exterior de la parcela bajo un cielo cubierto
 Shows the task area in the lighting view	Zeigt den Bereich der Sehaufgabe in der Beleuchtungsansicht	Affiche la zone de travail dans la vue d'éclairage	Muestra el área de tarea en la vista de iluminación
+Shows the texts of the symbol to place, turn and format them (Shift+T); Esc ends	Zeigt die Texte des Symbols, um sie zu platzieren, zu drehen und zu formatieren (Umschalt+T); Esc beendet	Affiche les textes du symbole pour les placer, les tourner et les mettre en forme (Maj+T) ; Échap termine	Muestra los textos del símbolo para colocarlos, girarlos y darles formato (Mayús+T); Esc termina
+Shows the texts of the title block to place, turn and format them (Shift+T); Esc ends	Zeigt die Texte des Schriftfelds, um sie zu platzieren, zu drehen und zu formatieren (Umschalt+T); Esc beendet	Affiche les textes du cartouche pour les placer, les tourner et les mettre en forme (Maj+T) ; Échap termine	Muestra los textos del cajetín para colocarlos, girarlos y darles formato (Mayús+T); Esc termina
 Shows the window in use full screen; F11 again ends it	Zeigt das Programmfenster, in dem gearbeitet wird, im Vollbild; F11 beendet es wieder	Affiche en plein écran la fenêtre utilisée ; F11 à nouveau le quitte	Muestra a pantalla completa la ventana en uso; F11 de nuevo lo termina
 Shrink to fit	Verkleinern, bis es passt	Réduire pour ajuster	Reducir para ajustar
 Side by side	Nebeneinander	Côte à côte	Uno al lado del otro
@@ -3696,6 +3696,7 @@ Switch off the check \"{}\"	Prüfung \"{}\" abschalten	Désactiver la vérificat
 Switched off for this installation ({})	Für diese Installation abgeschaltet ({})	Désactivé pour cette installation ({})	Desactivado para esta instalación ({})
 Switched off on this computer ({})	Auf diesem Computer abgeschaltet ({})	Désactivé sur cet ordinateur ({})	Desactivado en este equipo ({})
 Switches	Schalter	Interrupteurs	Interruptores
+Switches text mode on or off: every text of the selected symbol or wire, and then of the one clicked, is shown with a frame, empty ones too; drag a text to move it, turn it by its handle, make its box narrower or wider by its side grips and format it in the bar below it. Text mode stays on until Esc or this command ends it	Schaltet den Textmodus ein oder aus: jeder Text des gewählten Symbols oder der gewählten Verbindung, danach des angeklickten, wird mit einem Rahmen gezeigt, auch leere; einen Text ziehen verschiebt ihn, sein Griff dreht ihn, seine seitlichen Griffe machen seinen Kasten schmaler oder breiter, die Leiste darunter formatiert ihn. Der Textmodus bleibt an, bis Esc oder dieser Befehl ihn beendet	Active ou désactive le mode texte : chaque texte du symbole ou du fil sélectionné, puis de celui sur lequel vous cliquez, est affiché dans un cadre, même vide ; faites glisser un texte pour le déplacer, tournez-le par sa poignée, rendez son cadre plus étroit ou plus large par ses poignées latérales et mettez-le en forme dans la barre en dessous. Le mode texte reste actif jusqu'à ce qu'Échap ou cette commande le termine	Activa o desactiva el modo de texto: cada texto del símbolo o la conexión seleccionados, y luego del que se pulse, se muestra con un marco, también los vacíos; arrastre un texto para moverlo, gírelo con su tirador, haga su cuadro más estrecho o más ancho con sus tiradores laterales y dele formato en la barra de debajo. El modo de texto sigue activo hasta que Esc o este comando lo termina
 Switches the options with a condition by the configurator options	Schaltet die Optionen mit Bedingung nach den Konfigurator-Optionen	Commute les options avec condition selon les options du configurateur	Conmuta las opciones con condición según las opciones del configurador
 Switches to this workspace with its panes at their default places	Wechselt in diesen Arbeitsbereich und setzt seine Fenster an ihre Standardplätze	Passe à cet espace de travail avec ses panneaux à leur place par défaut	Cambia a este espacio de trabajo con sus paneles en su lugar predeterminado
 Switches, push buttons and room thermostats	Schalter, Taster und Raumthermostate	Interrupteurs, boutons-poussoirs et thermostats d'ambiance	Interruptores, pulsadores y termostatos de ambiente
@@ -3773,6 +3774,9 @@ Test joints	Trennstellen	Bornes de contrôle	Puntos de seccionamiento
 Test program	Programm testen	Tester le programme	Probar el programa
 Text box	Textfeld	Zone de texte	Cuadro de texto
 Text contrast	Textkontrast	Contraste du texte	Contraste del texto
+Text mode	Textmodus	Mode texte	Modo de texto
+Text mode works in the front view of an enclosure and in the floor plan of a room	Der Textmodus arbeitet in der Frontansicht eines Gehäuses und im Grundriss eines Raums	Le mode texte fonctionne dans la vue de face d’une enveloppe et dans le plan d’une salle	El modo de texto funciona en la vista frontal de una envolvente y en el plano de una sala
+Text mode: click a symbol or a wire to frame its texts, click a text to drag, turn or format it · Ctrl+click adds · Tab steps through the texts · Esc or {} ends text mode	Textmodus: ein Symbol oder eine Verbindung anklicken rahmt ihre Texte, einen Text anklicken, um ihn zu ziehen, zu drehen oder zu formatieren · Strg+Klick fügt hinzu · Tab geht durch die Texte · Esc oder {} beendet den Textmodus	Mode texte : cliquez sur un symbole ou un fil pour encadrer ses textes, sur un texte pour le faire glisser, le tourner ou le mettre en forme · Ctrl+clic ajoute · Tab parcourt les textes · Échap ou {} termine le mode texte	Modo de texto: haga clic en un símbolo o una conexión para enmarcar sus textos, en un texto para arrastrarlo, girarlo o darle formato · Ctrl+clic añade · Tab recorre los textos · Esc o {} termina el modo de texto
 Text offset	Textversatz	Décalage du texte	Desplazamiento del texto
 Text size	Textgröße	Taille du texte	Tamaño del texto
 That of the symbol	Die des Symbols	Celle du symbole	La del símbolo

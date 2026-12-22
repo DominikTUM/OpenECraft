@@ -611,7 +611,6 @@ Connectors	Conectori
 Connects free connection points of the selected symbols with facing ones	Conectează punctele de conexiune libere ale simbolurilor selectate cu cele aflate față în față
 Connects to the project server and shows its projects, without the project of the last session	Se conectează la serverul de proiecte și îi afișează proiectele, fără proiectul ultimei sesiuni
 Consecutive addresses from the start byte, in schematic order	Adrese consecutive de la octetul de start, în ordinea din schemă
-Contact image	Imaginea contactelor
 Contact image of coils and overload relays	Imaginea contactelor bobinelor și releelor termice
 Contact image placed by hand	Imaginea contactelor plasată manual
 Contacts with connection points	Contacte cu puncte de conexiune
@@ -1428,7 +1427,6 @@ KiCad board imported as device {} on page {}: {} connection points	Placă KiCad 
 KiCad import failed: {}	Importul KiCad nu a reușit: {}
 KiCad netlist	Listă de conexiuni KiCad
 LM Studio (on this computer)	LM Studio (pe acest computer)
-Label	Etichetă
 Label (grey)	Etichetă (gri)
 Label field	Câmp de etichetă
 Labeling scheme	Schemă de marcare
@@ -1984,7 +1982,6 @@ Outer walls	Pereți exteriori
 Outgoing point	Punct de ieșire
 Outlets	Prize
 Outlets, switches, heating	Prize, întrerupătoare, încălzire
-Outline	Contur
 Outlines	Contururi
 Output bytes	Octeți de ieșire
 Output failed: {}	Transmiterea nu a reușit: {}

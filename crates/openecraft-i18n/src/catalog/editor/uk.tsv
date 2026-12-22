@@ -610,7 +610,6 @@ Connectors	Роз’єми
 Connects free connection points of the selected symbols with facing ones	З’єднує вільні точки підключення вибраних символів із протилежними
 Connects to the project server and shows its projects, without the project of the last session	Підключається до сервера проєктів і показує його проєкти, без проєкту останнього сеансу
 Consecutive addresses from the start byte, in schematic order	Послідовні адреси від початкового байта, у порядку схеми
-Contact image	Відображення контактів
 Contact image of coils and overload relays	Відображення контактів котушок і теплових реле
 Contact image placed by hand	Відображення контактів розміщено вручну
 Contacts with connection points	Контакти з точками підключення
@@ -1427,7 +1426,6 @@ KiCad board imported as device {} on page {}: {} connection points	Плату Ki
 KiCad import failed: {}	Помилка імпорту KiCad: {}
 KiCad netlist	Список з’єднань KiCad
 LM Studio (on this computer)	LM Studio (на цьому комп'ютері)
-Label	Мітка
 Label (grey)	Мітка (сіра)
 Label field	Поле мітки
 Labeling scheme	Схема маркування
@@ -1983,7 +1981,6 @@ Outer walls	Зовнішні стіни
 Outgoing point	Вихідна точка
 Outlets	Розетки
 Outlets, switches, heating	Розетки, вимикачі, опалення
-Outline	Контур
 Outlines	Контури
 Output bytes	Байти виходів
 Output failed: {}	Помилка виведення: {}
