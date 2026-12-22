@@ -150,7 +150,8 @@ pub const DATED_FORMAT: FileFormat = FileFormat::dated(2026, 12, 20);
 /// show without the data of its base), a grid operator profile with checks ([`grid::Profile::checks`],
 /// which those builds would drop on a save), a check scheme with trades ([`checks::CheckScheme::trades`],
 /// dropped on a save too), an item number of a symbol or function definition of its own
-/// (dropped on a save as well, roadmap 3.7) or a PLC station is written in it; every other stays in
+/// (dropped on a save as well, roadmap 3.7), segment definitions or the hashes of a `refines` link
+/// ([`preplanning::Preplanning::holds_newest`]) or a PLC station is written in it; every other stays in
 /// [`DATED_FORMAT`] or older. Since 2026.12.21 the PLC cards, remote I/O and bus connections
 /// refer to their station by its ID (roadmap 2.30 PR 2), which 0.1.7 would read as unassigned;
 /// opening an older file gives its stations IDs ([`Project::upgrade_plc_ids`]).
@@ -4189,7 +4190,9 @@ impl Project {
         let trades = self.check_settings.schemes.iter().any(|s| !s.trades.is_empty());
         // 0.1.7 drops the item numbers of symbols and function definitions on a save (roadmap 3.7).
         let numbers = self.symbols.iter().any(|u| !u.number.is_empty()) || self.property_db.functions.iter().any(|d| !d.number.is_empty());
-        profile_checks || stations || trades || numbers || !self.property_rows.is_empty() || self.property_db.properties.iter().any(|d| !d.id.is_none()) || self.revisions.iter().any(|r| r.project.0.holds_newest()) || self.baselines.iter().any(|b| b.project.0.holds_newest())
+        // 0.1.7 drops segment definitions and the transfer, macro and hashes of a `refines` link (roadmap 2.28 PR 3).
+        let planning = self.preplanning.holds_newest();
+        profile_checks || stations || trades || numbers || planning || !self.property_rows.is_empty() || self.property_db.properties.iter().any(|d| !d.id.is_none()) || self.revisions.iter().any(|r| r.project.0.holds_newest()) || self.baselines.iter().any(|b| b.project.0.holds_newest())
     }
 
     /// Whether pages have page aspects (designations): their signs are then reserved
