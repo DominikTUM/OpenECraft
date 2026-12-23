@@ -37,7 +37,7 @@ pub struct History {
     /// Recorded with the next steps in the log; the front end sets them.
     pub client: ClientId,
     pub origin: Origin,
-    /// Set while the commands an event handler answered run.
+    /// Set while the commands an event handler answered, or those of a stored script, run.
     pub cause: Option<crate::engine::Cause>,
     /// Set while steps are made that no event handler here answers (`Txn::told_only`).
     pub told_only: bool,
