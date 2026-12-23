@@ -153,9 +153,9 @@ pub const DATED_FORMAT: FileFormat = FileFormat::dated(2026, 12, 20);
 /// dropped on a save too), an item number of a symbol or function definition of its own
 /// (dropped on a save as well, roadmap 3.7), a symbol with inputs or conditions
 /// ([`symlib::SymbolInput`], roadmap 2.48), segment definitions or the hashes of a `refines` link
-/// ([`preplanning::Preplanning::holds_newest`]), a panel item mounted by a pair of points
-/// ([`panel::PanelItem::pair`]) or constraints between them ([`panel::Enclosure::constraints`], both dropped on a save too), stored scripts ([`Project::scripts`]), a property text changed at a symbol of a scheme ([`PlacedProp::local`], dropped on a save too) or a PLC station was written in it, also when only an item of a standard holds them
-/// ([`standards::Shelf::holds_newest`]); every other stayed in [`DATED_FORMAT`] or older. Since 2026.12.21 the PLC cards, remote I/O and bus connections
+/// ([`preplanning::Preplanning::definitions`]), a panel item mounted by a pair of points
+/// ([`panel::PanelItem::pair`]) or constraints between them ([`panel::Enclosure::constraints`], both dropped on a save too), stored scripts ([`Project::scripts`]), a property text changed at a symbol of a scheme ([`PlacedProp::local`], dropped on a save too) or a PLC station was written in it, also when only an item of a standard
+/// holds them; every other stayed in [`DATED_FORMAT`] or older. Since 2026.12.21 the PLC cards, remote I/O and bus connections
 /// refer to their station by its ID (roadmap 2.30 PR 2), which 0.1.7 would read as unassigned;
 /// opening an older file gives its stations IDs ([`Project::upgrade_plc_ids`]).
 pub const PROP_IDS_FORMAT: FileFormat = FileFormat::dated(2026, 12, 21);
@@ -4020,12 +4020,6 @@ impl ConnDef {
     /// Whether it lies on `w`.
     pub fn lies_on(&self, w: &Wire) -> bool {
         !w.a.same(w.b) && w.distance_to(self.pos) < ON_WIRE
-    }
-
-    /// Whether the builds of the file formats before [`NEWEST_FORMAT`] would read it wrongly: one
-    /// placed for a number, or one with the ends of a pre-planned connection.
-    pub fn newest_format(&self) -> bool {
-        self.hidden || self.from.is_some() || self.to.is_some()
     }
 
     /// Whether it gives a number set by hand, which automatic numbering keeps: a point

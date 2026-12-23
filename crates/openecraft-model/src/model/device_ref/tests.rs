@@ -55,7 +55,8 @@ fn a_project_read_by_id_names_its_devices_by_tag() {
     prj.wiring_marks = vec![WiringMark { from: "-K1:1".into(), to: "-K1:2".into(), ..Default::default() }; 2];
     let text = prj.to_json();
     let mut v: serde_json::Value = serde_json::from_str(&text).unwrap();
-    v["devices"] = serde_json::json!({ "~77": v["devices"]["-K1"] });
+    // The store form keys the row by the id (layout 9).
+    assert!(v["devices"].get("~77").is_some() && v["devices"].get("-K1").is_none(), "{}", v["devices"]);
     v["wiring_marks"][0]["from"] = serde_json::json!({ "id": 77, "pin": "1" });
     v["wiring_marks"][0]["to"] = "~77:2".into();
     v["wiring_marks"][1]["to"] = serde_json::json!({ "id": 99, "pin": "2" });
@@ -193,4 +194,16 @@ fn the_items_of_a_macro_keep_their_texts() {
     prj.layout.macros.push(PanelMacro { name: "m".into(), items: vec![PanelItem { id: 12, tag: "-K1".into(), ..Default::default() }], ..Default::default() });
     let back = Project::read_json(&prj.to_json()).unwrap();
     assert_eq!(back.layout.macros[0].items[0].tag, "-K1");
+}
+
+/// Two branches that each added a device of one name: its data is that of the id that keeps the name, whatever the
+/// order of the ids as texts; the other row stays under its id for `verify`.
+#[test]
+fn the_row_of_the_id_that_keeps_the_name_is_the_data_of_the_device() {
+    let mut v: serde_json::Value = serde_json::from_str(&held().to_json()).unwrap();
+    v["names"].as_array_mut().unwrap().push(serde_json::json!({ "id": 105, "name": "-K1" }));
+    v["devices"] = serde_json::json!({ "~105": { "description": "Second" }, "~77": { "description": "First" } });
+    let back = Project::read_json(&v.to_string()).unwrap();
+    let description = |tag: &str| back.devices.get(tag).map(|d| d.description.as_str());
+    assert_eq!((description("-K1"), description("?105")), (Some("First"), Some("Second")));
 }

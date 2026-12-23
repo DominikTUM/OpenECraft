@@ -213,6 +213,36 @@ fn a_saved_project_has_the_format() {
 }
 
 #[test]
+fn a_folder_of_an_older_format_keeps_its_format_until_a_save_writes_it() {
+    let dir = temp_dir("older-folder");
+    let mut store = Store::open(&dir).unwrap();
+    store.create("Plant", Project::default(), "anna", 100, None).unwrap();
+    assert_eq!(store.get("Plant").unwrap().format, FORMAT);
+    let path = index(&dir, "Plant");
+    let older = openecraft_core::model::FileFormat::dated(2026, 12, 21);
+    let text = std::fs::read_to_string(&path).unwrap();
+    let written = format!("\"format\": {}", FORMAT.number());
+    assert!(text.contains(&written), "{text}");
+    std::fs::write(&path, text.replacen(&written, &format!("\"format\": {}", older.number()), 1)).unwrap();
+    let mut store = Store::open(&dir).unwrap();
+    let entry = store.get("Plant").unwrap();
+    assert_eq!((entry.format, entry.project.format), (older, FORMAT));
+    // A session opened takes ids: the files stay those of the older format, an unchanged save is no revision.
+    store.reserve_ids("Plant").unwrap();
+    assert!(std::fs::read_to_string(&path).unwrap().contains(&format!("\"format\": {}", older.number())));
+    let (revision, unchanged) = (store.get("Plant").unwrap().revision, store.get("Plant").unwrap().project.clone());
+    assert_eq!(store.save("Plant", unchanged, "anna", 150).unwrap(), revision);
+    assert_eq!(store.get("Plant").unwrap().format, older);
+    let entry = store.get("Plant").unwrap();
+    let mut prj = entry.project.clone();
+    prj.info.description = "Upgraded".into();
+    store.save("Plant", prj, "anna", 200).unwrap();
+    assert_eq!(store.get("Plant").unwrap().format, FORMAT);
+    assert_eq!(Store::open(&dir).unwrap().get("Plant").unwrap().format, FORMAT);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_project_of_a_newer_format_is_not_accepted_and_not_opened() {
     let dir = temp_dir("newer");
     let mut store = Store::open(&dir).unwrap();
