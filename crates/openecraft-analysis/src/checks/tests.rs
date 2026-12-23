@@ -475,6 +475,10 @@ fn on_the_whole_project(name: &str, prj: &Project, an: &Analysis) -> Vec<Issue> 
         "temperature_rise" => openecraft_core::climate::rise::problems(prj),
         "separation" => openecraft_core::panel::separation::problems(prj, &an.netlist),
         "loads" => openecraft_core::loads::problems(prj, &an.netlist),
+        "cable_sizing" => openecraft_core::sizing::problems(prj, &an.netlist, &an.open, &an.connections),
+        "short_circuit" => openecraft_core::shortcircuit::problems(prj, &an.netlist, &an.connections),
+        "terminal_clamps" => check_terminal_clamps(prj, &an.connections, &an.ends),
+        "installation" => openecraft_core::installation::problems(prj, &an.netlist, &an.connections, Some(&|k: &str| an.routing.routed_length(k))),
         "single_line" => openecraft_core::singleline::problems(prj, &an.index, &an.netlist).into_iter().map(|(severity, message, target)| Issue::plain(severity, message, target)).collect(),
         "twin_ferrules" => check_twin_ferrules(prj, &an.ends),
         "open_wire_ends" => check_open_wire_ends(prj),
@@ -617,7 +621,7 @@ fn the_connections_read_from_the_core_rows_equal_those_read_from_the_wires() {
 fn the_checks_that_declare_their_areas_find_what_they_found_on_the_whole_project() {
     let declared: Vec<Check> = builtin().into_iter().filter(|c| matches!(&c.reads, openecraft_core::ext::Reads::Declared(d) if !d.areas.is_empty())).collect();
     let names: Vec<&str> = declared.iter().map(|c| c.name.as_str()).collect();
-    for name in ["twin_ferrules", "structure", "devices", "single_line", "fluid_and_process", "open_wire_ends", "wires", "terminal_strips_and_plc", "letter_codes", "plc_hardware", "accessories", "required_accessories", "main_functions", "busbars", "potentials", "plugs", "connectors", "temperature_rise", "separation", "loads", "page_numbers", "interruption_directions", "readability", "orphan_definition_point", "conflicting_definition_points", "cable_cores", "symbol_inputs"] {
+    for name in ["cable_sizing", "short_circuit", "terminal_clamps", "installation", "twin_ferrules", "structure", "devices", "single_line", "fluid_and_process", "open_wire_ends", "wires", "terminal_strips_and_plc", "letter_codes", "plc_hardware", "accessories", "required_accessories", "main_functions", "busbars", "potentials", "plugs", "connectors", "temperature_rise", "separation", "loads", "page_numbers", "interruption_directions", "readability", "orphan_definition_point", "conflicting_definition_points", "cable_cores", "symbol_inputs"] {
         assert!(names.contains(&name), "{name} declares its areas");
     }
     let mut found: BTreeMap<String, usize> = BTreeMap::new();
@@ -633,9 +637,8 @@ fn the_checks_that_declare_their_areas_find_what_they_found_on_the_whole_project
         assert!(queries.undeclared().is_empty(), "{key}: {:?}", queries.undeclared());
     }
     // Equal because both found nothing would prove nothing.
-    for c in &declared {
-        assert!(found[&c.name] > 0, "{} finds something in one of the projects", c.name);
-    }
+    let none: Vec<&str> = declared.iter().filter(|c| found[&c.name] == 0).map(|c| c.name.as_str()).collect();
+    assert!(none.is_empty(), "these find nothing in any of the projects: {none:?}");
 }
 
 /// An edit of a project.
@@ -1261,6 +1264,24 @@ fn an_assembly_that_contains_itself_is_reported() {
     let part = |number: &str, of: &str| Part { number: number.into(), components: vec![Component { number: of.into(), quantity: 1.0 }], ..Default::default() };
     prj.parts.extend([part("ZZ.A", "ZZ.B"), part("ZZ.B", "ZZ.A"), part("ZZ.LEAD", "ZZ.A")]);
     assert_eq!(report(&prj), ["Part ZZ.A contains itself: ZZ.A > ZZ.B > ZZ.A", "Part ZZ.B contains itself: ZZ.B > ZZ.A > ZZ.B"]);
+}
+
+#[test]
+fn the_connection_checks_are_kept_by_an_edit_of_what_they_do_not_read() {
+    for name in ["cable_sizing", "short_circuit", "terminal_clamps", "installation"] {
+        let check = builtin().into_iter().find(|c| c.name == name).unwrap();
+        let mut prj = demo_project();
+        let mut cache = openecraft_core::analysis::QueryDb::default();
+        let first = ask(&mut cache, &check, &prj);
+        let ran = cache.checks_mut().recomputed();
+        // The project info, the revisions, the report blocks and the counter of ids are not read.
+        prj.info.name.push('x');
+        prj.revisions.push(Default::default());
+        prj.report_blocks.push(Default::default());
+        prj.next_id += 10;
+        assert_eq!(ask(&mut cache, &check, &prj), first, "{name}");
+        assert_eq!(cache.checks_mut().recomputed(), ran, "{name}: nothing it reads changed");
+    }
 }
 
 /// Roadmap 2.22: a variant contains the components of its base.
