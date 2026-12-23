@@ -24,6 +24,7 @@ pub mod integrity;
 pub mod journal;
 pub mod layout;
 pub mod library_sync;
+pub mod local;
 pub mod library_watch;
 pub mod parts_folder;
 pub mod parts_index;
