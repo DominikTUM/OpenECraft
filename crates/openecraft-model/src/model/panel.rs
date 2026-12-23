@@ -1084,6 +1084,10 @@ pub struct PanelItem {
     /// An explicit free placement must not acquire an inferred legacy rail parent.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub mounting_explicit: bool,
+    /// The points of the device and of its rail that lie on each other (roadmap 2.26,
+    /// `crate::panel::pairs`); empty for a device clipped on anywhere along its rail.
+    #[serde(skip_serializing_if = "MountPair::is_empty")]
+    pub pair: MountPair,
     /// Round cutout (diameter = width).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub round: bool,
@@ -1119,6 +1123,21 @@ pub struct PanelItem {
     /// them; by default the drawing places and sizes it.
     #[serde(skip_serializing_if = "ItemLabel::is_auto")]
     pub label: ItemLabel,
+}
+
+/// A handle of an item and the mounting point of its support ([`PanelItem::mounted_on`])
+/// it was put on, by their keys (`docs/architecture/layout-3d.md`, "Pairing").
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MountPair {
+    pub handle: String,
+    pub receiver: String,
+}
+
+impl MountPair {
+    pub fn is_empty(&self) -> bool {
+        self.handle.is_empty() && self.receiver.is_empty()
+    }
 }
 
 /// A text of the floor plan of a room as text mode left it: `label.offset` is the point the
@@ -1870,9 +1889,23 @@ impl PanelItem {
     pub fn seated_on(&self, rail: &PanelItem) -> bool {
         let anchor = self.rail_anchor();
         self.kind == ItemKind::Device && rail.kind == ItemKind::Rail && self.rail_vertical!=rail.horizontal()
-            && self.face == rail.face && if rail.horizontal() {(rail.x..=rail.x+rail.w).contains(&anchor.x) && (anchor.y-rail.center().y).abs()<0.01}
-            else {(rail.y..=rail.y+rail.h).contains(&anchor.y) && (anchor.x-rail.center().x).abs()<0.01}
+            && self.face == rail.face && if rail.horizontal() {rail.spans(anchor.x) && (anchor.y-rail.center().y).abs()<0.01}
+            else {rail.spans(anchor.y) && (anchor.x-rail.center().x).abs()<0.01}
             && (self.z + self.rail_mount.clip_on - rail.z - rail.d).abs() < 0.01
+    }
+
+    /// Rails: whether the place `at` (x, or y on a rail that runs down) lies on its length. The ends
+    /// have a tolerance: a device mounted on one or moved with its rail is off by the last digits.
+    pub fn spans(&self, at: f32) -> bool {
+        let start = if self.horizontal() { self.x } else { self.y };
+        (start - 0.01..=start + self.length() + 0.01).contains(&at)
+    }
+
+    /// Forgets the mounting pair of an item without a support.
+    pub fn unpair_loose(&mut self) {
+        if self.mounted_on == 0 {
+            self.pair = MountPair::default();
+        }
     }
 
     pub fn seat_on(&mut self, rail: &PanelItem) {
