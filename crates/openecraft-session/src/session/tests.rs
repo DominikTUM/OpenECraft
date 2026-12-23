@@ -4740,6 +4740,39 @@ fn the_drawings_an_export_loaded_go_again() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Plan 3.27 PR 12: in a folder of the browser's file system the page shown is drawn without its
+/// drawing while it loads; the session loads it before the next frame, which draws it, and no
+/// other drawing.
+#[test]
+fn a_page_shown_in_a_folder_of_the_browser_loads_its_drawing_between_frames() {
+    use openecraft_core::fsys::mirror::MirrorFs;
+    use openecraft_core::model::Shape;
+    let plugins = Plugins::new(Vec::<String>::new());
+    let mirror = std::sync::Arc::new(MirrorFs::new(1));
+    let fs: openecraft_core::fsys::Fs = mirror.clone();
+    let manifest = std::path::PathBuf::from("/projects/drawn/plant.oecproj");
+    let mut prj = demo_project();
+    for i in 0..prj.pages.len() {
+        let id = prj.new_id();
+        prj.pages[i].graphics_mut().shapes_mut().push(Shape { id, ..Default::default() });
+    }
+    ProjectFolderStore::create_in(&fs, &manifest, &prj).unwrap();
+    let loaded = ProjectFolderStore::open_in(&fs, &manifest).unwrap().load().unwrap();
+    let mut s = Session::new(Project::default(), None);
+    s.replace_in(Some(fs.clone()), loaded.project, Some(manifest.display().to_string()), None);
+    let loaded_pages = |s: &Session| s.prj.pages.iter().filter(|pg| pg.graphics_on_disk().is_some_and(|cell| cell.is_loaded())).count();
+    assert_eq!(loaded_pages(&s), 0);
+    let page = s.page;
+    assert!(s.prj.pages[page].graphics_ready().is_none(), "the frame never waits for the drawing");
+    assert!(s.drawings_wanted(), "the front end draws again");
+    let reads = mirror.reads();
+    s.refresh(&plugins, false);
+    assert!(!s.drawings_wanted());
+    assert_eq!(mirror.reads() - reads, 1, "one graphics file read");
+    assert_eq!(s.prj.pages[page].graphics_ready().map(|g| g.shapes().len()), Some(1), "drawn in the next frame");
+    assert_eq!(loaded_pages(&s), 1);
+}
+
 /// Every project is written in [`openecraft_core::model::FORMAT`] (roadmap 2.2b PR 5c): an edit of a
 /// project folder of that format raises nothing and is written without asking.
 #[test]
