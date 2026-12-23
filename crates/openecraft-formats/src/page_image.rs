@@ -1,13 +1,13 @@
 //! Pages as pictures (PNG, JPG, BMP, GIF, TIFF): the SVG of a page drawn on white with the bundled fonts, so
 //! that a picture shows what the SVG export and the print show, on every machine alike.
 
+use crate::page_files;
 use openecraft_core::analysis::Analysis;
 use openecraft_core::model::Project;
 use openecraft_core::plotstyle::OutputMode;
-use openecraft_core::{projects, structure, svg, zip};
+use openecraft_core::svg;
 use openecraft_i18n::{tr, tr_fmt};
 use resvg::{tiny_skia, usvg};
-use std::collections::HashSet;
 use std::io::Cursor;
 use std::ops::RangeInclusive;
 use std::sync::{Arc, OnceLock};
@@ -363,30 +363,7 @@ fn palette(data: &[u8]) -> (Vec<[u8; 3]>, Vec<u32>) {
 
 /// The pages as a ZIP archive with a picture each, named after the page.
 pub fn pictures_zip(prj: &Project, an: &Analysis, pages: &[usize], style: Style) -> Result<Vec<u8>, String> {
-    let mut archive = zip::ZipWriter::new(&prj.info.date);
-    for (name, &page) in names(prj, pages, style.format.key()).iter().zip(pages) {
-        archive.add(name, &picture(prj, an, page, style)?);
-    }
-    Ok(archive.finish())
-}
-
-/// A file name per page from its full name (`=A1+CAB1/3` → `=A1+CAB1_3.png`), none twice,
-/// also where the case of letters does not count.
-fn names(prj: &Project, pages: &[usize], ext: &str) -> Vec<String> {
-    let mut used = HashSet::new();
-    pages
-        .iter()
-        .map(|&page| {
-            let full = structure::page_full_name(&prj.pages[page]);
-            let mut name = projects::file_name(&full, ext);
-            let mut n = 2;
-            while !used.insert(name.to_lowercase()) {
-                name = projects::file_name(&format!("{full} ({n})"), ext);
-                n += 1;
-            }
-            name
-        })
-        .collect()
+    page_files::zip(prj, pages, style.format.key(), false, |page| picture(prj, an, page, style))
 }
 
 #[cfg(test)]
