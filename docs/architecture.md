@@ -320,7 +320,9 @@ Layers, bottom up (a module may use its own layer and the layers below):
    segment headed by the hashes of the segments it follows, roadmap 3.26 PR 4; `store/local`
    lets the other programs of the computer join the program that hosts a project folder
    (`.lock`, `.session/local.json`, requests to fold and to apply a transaction over
-   127.0.0.1) and refuses a commit of git while journal lines wait, roadmap 3.26 PR 5);
+   127.0.0.1) and refuses a commit of git while journal lines wait, roadmap 3.26 PR 5, and
+   `store/local/guest` lets a second editor follow the host until it takes over; `store/lease`
+   holds the lease of a host on a network share, `.session/<n>.json`, roadmap 3.26 PR 5b);
    `store/history` writes the
    revision lines of the library items, roadmap 3.13: a save or commit with a `Writer` (one per open
    project, kept by the editor's and the command line's sessions) appends the entries of the item files

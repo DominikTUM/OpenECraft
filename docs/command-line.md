@@ -434,7 +434,7 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   in the form of their source (`data/import_sources/`, `source_data`), nor where a kind
   of object has IDs that are texts (checks, rules). A finding has no column: in a file
   written on one line all findings are at line 1, and the same finding twice on a line
-  is named once. A pre-commit hook comes later. `file_schemas` writes a JSON Schema (draft 2020-12) for each kind of
+  is named once. The pre-commit hook of git calls `fold_journal` (below). `file_schemas` writes a JSON Schema (draft 2020-12) for each kind of
   file into a folder (`--path`), `<kind>.schema.json`: the frame of the file (the one key
   of a map file, the ID keys of a group file, the envelope of a library item) around the
   record, learnt from the demo and every example project; an editor checks and completes a
@@ -462,12 +462,18 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   same value meanwhile), the command fails and the run reads the project again from the
   editor. When the editor does not answer, the run reads the files as they are and
   writes nothing. When the editor closes, the run writes the files alone from then on; when
-  it opens the folder again, the run joins it. `fold_journal` is for the pre-commit hook of git: it asks the editor to
+  it opens the folder again, the run joins it. When the editor was ended before it wrote
+  its journal into the files (a crash, a lost power), the run first replays what the
+  journal holds. A second editor that opens the folder joins the first in the same way
+  and shows its changes; when the first closes, the second takes over the folder and its
+  journal. `fold_journal` is for the pre-commit hook of git: it asks the editor to
   write its journal into the files and fails while changes of the journal are not in the
-  files, so the commit is refused; a hook of one line calls it:
+  files, so the commit is refused. The editor does not install the hook yet; saved as
+  `.git/hooks/pre-commit`, it is one line:
 
   ```bash
-  openecraft-cli fold_journal --path plant
+  #!/bin/sh
+  exec openecraft-cli fold_journal --path plant
   ```
 
 - **Ids of new objects.** Every computer that edits a split project or project folder

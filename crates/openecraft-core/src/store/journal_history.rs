@@ -441,6 +441,13 @@ pub fn past(fs: &dyn FileSystem, project_dir: &Path, own: u16, me: ClientId) -> 
     kept.into_iter().chain(waiting).map(|l| past_of(l, &own, live(l), me)).collect()
 }
 
+/// The lines numbered above `after` in the newest days of the history of `client`: what the
+/// last folds of a host that is gone moved there.
+pub fn kept_after(fs: &dyn FileSystem, project_dir: &Path, client: u16, after: u64) -> Vec<Line> {
+    let (segments, _) = recent(fs, project_dir, &client.to_string(), 100);
+    segments.into_iter().flat_map(|s| s.lines).filter(|l| l.seq > after).collect()
+}
+
 /// The segments of the history of `project_dir` of the newest days, back to the day by which the
 /// client `own` has `want` lines, and whether older ones were left out. A day is read whole (the
 /// name of a segment starts with it), so every line left out is older than the lines read.
