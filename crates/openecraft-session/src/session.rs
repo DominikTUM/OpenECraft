@@ -61,6 +61,12 @@ const DRAWINGS_PAUSE_MS: u64 = 60_000;
 /// The last [`Prj::generation`] given out: every state of every open project has its own.
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
+/// The next number of a list of replay conflicts ([`Session::replay_list`]).
+fn next_list() -> u64 {
+    static LISTS: AtomicU64 = AtomicU64::new(1);
+    LISTS.fetch_add(1, Ordering::Relaxed)
+}
+
 /// The reports beyond the built-in ones (a plugin's, a definition of the project) the window asks for by itself once
 /// an analysis is shown: those of the report blocks that follow the project, of the page shown and the `wanted` ones.
 fn plugin_reports_drawn(prj: &Project, page: usize, wanted: &[ReportId]) -> Vec<ReportId> {
@@ -334,6 +340,8 @@ pub struct Session {
     /// The changes of the replay the project kept its own values for, with the ops that take
     /// the journal's ([`Session::take_replayed`]).
     replay_conflicts: Vec<Conflict>,
+    /// The number of the list in `replay_conflicts` ([`Session::replay_list`]).
+    replay_list: u64,
     /// What the replay did, to show once ([`Session::take_notes`]).
     replay_notes: Vec<String>,
     /// When the first transaction the files lack and the last transaction were committed
@@ -687,6 +695,7 @@ impl Session {
             confirmed: BTreeSet::new(),
             discarded: false,
             replay_conflicts: Vec::new(),
+            replay_list: next_list(),
             replay_notes: Vec::new(),
             unfolded_since: None,
             last_edit: 0,
@@ -816,6 +825,7 @@ impl Session {
         self.committed_writes = self.prj.writes();
         self.mark_saved();
         self.replay_conflicts.clear();
+        self.replay_list = next_list();
         if let Some((base, replayed)) = replayed.filter(|_| self.stored.is_some()) {
             // The files lack the replayed changes: the next fold writes them and drops the segments.
             if let Some(base) = base {
@@ -1540,17 +1550,27 @@ impl Session {
         &self.replay_conflicts
     }
 
+    /// A number that changes whenever [`Session::replay_conflicts`] is set or emptied; no two
+    /// sessions of the program share one (the projects in windows of their own).
+    pub fn replay_list(&self) -> u64 {
+        self.replay_list
+    }
+
     /// Takes the journal's values of the replay conflicts `picked` (indices of
-    /// [`Session::replay_conflicts`]) as one undo step; the other conflicts keep the files'
-    /// values. The list is empty afterwards. An error, changing nothing, when one of them no
-    /// longer fits the project (it was edited since).
-    pub fn take_replayed(&mut self, picked: &[usize]) -> Result<(), EngineError> {
-        let ops: Vec<Op> = picked.iter().filter_map(|&i| self.replay_conflicts.get(i)?.ours.clone()).map(Op::Typed).collect();
-        self.replay_conflicts.clear();
-        if ops.is_empty() {
-            return Ok(());
+    /// [`Session::replay_conflicts`]) as one undo step ([`crate::conflicts::take_ops`]); the
+    /// other conflicts keep the files' values. The list is empty afterwards. An error, changing
+    /// nothing and keeping the list, for an index that is not there or a conflict that no
+    /// longer fits the project (it was edited since), and while a branch is shown: the conflicts
+    /// are the project's and wait with it.
+    pub fn take_replayed(&mut self, picked: &[usize]) -> Result<(), String> {
+        self.not_shown()?;
+        let ops = crate::conflicts::take_ops(&self.prj, &self.replay_conflicts, picked)?;
+        if !ops.is_empty() {
+            self.edit_ops(openecraft_core::engine::Origin::Editor, "replay_conflicts", ops.into_iter().map(Op::Typed).collect()).map_err(|e| e.to_string())?;
         }
-        self.edit_ops(openecraft_core::engine::Origin::Editor, "replay_conflicts", ops)
+        self.replay_conflicts.clear();
+        self.replay_list = next_list();
+        Ok(())
     }
 
     /// Writes the files of the transactions since the last fold, with the last folded

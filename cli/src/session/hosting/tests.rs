@@ -562,6 +562,50 @@ fn a_host_back_from_a_branch_reads_what_another_program_wrote_meanwhile() {
     assert_eq!((both.info.name.as_str(), both.pages[0].name.as_str()), ("Theirs", "Ours"));
 }
 
+/// The journal of the folder of `manifest` gets, from a program that ended before its fold, a rename of page 0 from a
+/// name the files do not have: opening the folder leaves a conflict.
+fn conflicting_rename(manifest: &Path) {
+    let rename = TypedOp::SetProp { object: stored(manifest).pages[0].id, page: PROJECT, prop: PropRef::PageName, before: Value::Text("Before".into()), after: Value::Text("Ours".into()) };
+    let txn = Txn::new(ClientId(1), Origin::Editor, "rename_page", 0, vec![Op::Typed(rename)]);
+    let dir = manifest.parent().unwrap().join(journal::DIR);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("1-2026-12-03-dead.jsonl"), Line::at(5, 1, "dead", &txn, 0).to_json()).unwrap();
+}
+
+#[test]
+fn a_host_back_from_a_branch_has_the_conflicts_that_waited() {
+    let dir = temp_dir("hosting-branch-conflicts");
+    let file = demo_folder(&dir);
+    conflicting_rename(&file);
+    let mut s = mcp_on(&file);
+    assert!(s.is_host() && s.replay_conflicts().len() == 1);
+    s.take_warnings();
+    crate::tools::branches::switch(&mut s, "agent", true).unwrap();
+    assert!(s.replay_conflicts().is_empty());
+    s.leave_branch().unwrap();
+    assert!(s.is_host());
+    assert!(!s.take_warnings().iter().any(|w| w.contains("while the tools worked on a branch")), "nobody changed the project meanwhile");
+    s.take_replayed(&[0]).unwrap();
+    assert_eq!(s.project().unwrap().pages[0].name, "Ours");
+}
+
+#[test]
+fn a_host_that_reads_the_folder_again_after_a_branch_keeps_the_conflicts_that_waited() {
+    let dir = temp_dir("hosting-branch-conflicts-changed");
+    let file = demo_folder(&dir);
+    conflicting_rename(&file);
+    let mut s = mcp_on(&file);
+    crate::tools::branches::switch(&mut s, "agent", true).unwrap();
+    let mut other = mcp_on(&file);
+    rename_in_run(&mut other, "Theirs").unwrap();
+    drop(other);
+    s.leave_branch().unwrap();
+    assert_eq!(s.project().unwrap().info.name, "Theirs");
+    assert_eq!(s.replay_conflicts().len(), 1);
+    s.take_replayed(&[0]).unwrap();
+    assert_eq!(s.project().unwrap().pages[0].name, "Ours");
+}
+
 #[test]
 fn a_host_back_from_a_branch_joins_the_program_that_has_the_folder_open_now() {
     let dir = temp_dir("hosting-branch-join");

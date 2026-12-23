@@ -930,6 +930,7 @@ Create checkpoint	Luo tarkistuspiste
 Create draft	Luo luonnos
 Create project	Luo projekti
 Create revision	Luo revisio
+Created	Luotu
 Created on the server	Luotu palvelimelle
 Created {}	Luotu {}
 Created {} as a copy of {} and opened it	{} luotiin projektin {} kopiona ja avattiin
@@ -1049,6 +1050,7 @@ Delete the {} checked parts?	Poistetaanko {} valittua osaa?
 Delete this workspace	Poista tämä työtila
 Delete variant	Poista muunnelma
 Delete zone	Poista vyöhyke
+Deleted	Poistettu
 Deleted completely: {} items of the layout, {} functions on the pages	Poistettu kokonaan: asettelun {} kohdetta, sivujen {} toimintoa
 Deleted completely: {} items of the layout, {} functions on the pages; {} functions stay on pages that cannot be edited	Poistettu kokonaan: asettelun {} kohdetta, sivujen {} toimintoa; {} toimintoa jää sivuille, joita ei voi muokata
 Deletes every checked part	Poistaa kaikki valitut osat

@@ -142,8 +142,14 @@ impl Session {
             }
             Ok(false) => {
                 let raise = self.raise;
+                // The conflicts of the replay the user has not decided are not in the files.
+                let (waiting, before) = (std::mem::take(&mut self.replay_conflicts), self.project.clone());
                 match self.open_read(&path.to_string_lossy(), raise.unwrap_or(super::Upgrade::Ask)) {
                     Ok(_) => {
+                        if let (Some(before), Some(now)) = (&before, &self.project) {
+                            let found = std::mem::take(&mut self.replay_conflicts);
+                            self.replay_conflicts = openecraft_session::conflicts::join(waiting, found, before, now);
+                        }
                         // The consent to the newest file format is for the folder.
                         self.raise = raise;
                         self.hold_fold();
@@ -151,6 +157,7 @@ impl Session {
                     }
                     Err(why) => {
                         // The project stays as it was left, beside a host as one that does not answer.
+                        self.replay_conflicts = waiting;
                         self.host = host.map(|_| Err(why.clone()));
                         self.warnings.push(why);
                     }
@@ -164,11 +171,11 @@ impl Session {
     }
 
     /// Whether the files of the folder of `path` hold the project as it was last written here and,
-    /// when no program hosts it (`alone`), no journal lines wait for a replay. What a
-    /// working copy only counts for itself is no difference.
+    /// when no program hosts it (`alone`), no journal lines wait for a replay but those this run
+    /// replayed on opening. What a working copy only counts for itself is no difference.
     fn files_as_left(&self, path: &Path, alone: bool) -> Result<bool, String> {
         let mut disk = ProjectFolderStore::open(path)?.load()?.project;
-        if alone && super::replay_journal(path, &mut disk).is_some() {
+        if alone && super::replay_journal(path, &mut disk).is_some_and(|(_, r)| self.replayed.as_ref().is_none_or(|(segments, _)| *segments != r.segments)) {
             return Ok(false);
         }
         disk.normalize();
