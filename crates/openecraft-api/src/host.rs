@@ -816,6 +816,11 @@ impl Plugins {
         }
     }
 
+    /// The record kinds of the enabled plugins by their key `<plugin>.<name>`.
+    pub fn record_kinds(&self) -> std::collections::BTreeMap<String, openecraft_core::model::records::RecordKind> {
+        self.record_kinds.read().map(|kinds| kinds.clone()).unwrap_or_default()
+    }
+
     /// The checks asked before objects are deleted.
     pub fn removal_checks(&self) -> impl Iterator<Item = &crate::RemovalCheck> {
         self.enabled().flat_map(|r| &r.removal_checks)
