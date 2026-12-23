@@ -32,6 +32,7 @@ pub mod process;
 pub mod options;
 pub mod page_templates;
 pub mod page_types;
+pub mod scripts;
 pub mod graphics;
 pub mod potentials;
 pub mod checks;
@@ -153,7 +154,7 @@ pub const DATED_FORMAT: FileFormat = FileFormat::dated(2026, 12, 20);
 /// (dropped on a save as well, roadmap 3.7), a symbol with inputs or conditions
 /// ([`symlib::SymbolInput`], roadmap 2.48), segment definitions or the hashes of a `refines` link
 /// ([`preplanning::Preplanning::holds_newest`]), a panel item mounted by a pair of points
-/// ([`panel::PanelItem::pair`]) or constraints between them ([`panel::Enclosure::constraints`], both dropped on a save too), a property text changed at a symbol of a scheme ([`PlacedProp::local`], dropped on a save too) or a PLC station is written in it, also when only an item of a standard holds them
+/// ([`panel::PanelItem::pair`]) or constraints between them ([`panel::Enclosure::constraints`], both dropped on a save too), stored scripts ([`Project::scripts`]), a property text changed at a symbol of a scheme ([`PlacedProp::local`], dropped on a save too) or a PLC station is written in it, also when only an item of a standard holds them
 /// ([`standards::Shelf::holds_newest`]); every other stays in [`DATED_FORMAT`] or older. Since 2026.12.21 the PLC cards, remote I/O and bus connections
 /// refer to their station by its ID (roadmap 2.30 PR 2), which 0.1.7 would read as unassigned;
 /// opening an older file gives its stations IDs ([`Project::upgrade_plc_ids`]).
@@ -287,6 +288,9 @@ pub struct Project {
     /// The page types of the project (roadmap 2.38): its own and those taking the place of a built-in one.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub page_types: Vec<page_types::PageType>,
+    /// The stored scripts of the project (roadmap 2.44), each a command `script_<name>`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub scripts: Vec<scripts::Script>,
     /// Layers of graphics, texts, dimensions and images (visibility, locking, print).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub layers: Vec<graphics::Layer>,
@@ -403,7 +407,7 @@ impl Project {
     /// A copy without its pages, for the queries of the analysis that hold the pages apart.
     /// Lists every field, so a new one is a compile error here until it is copied.
     pub fn without_pages(&self) -> Project {
-        let Project { format, info, pages: _, sections, parts, import_sources, foreign_keys, devices, layout, cables, wire_numbering, device_tags, numbering, potentials, wire_defaults, connection_classes, wire_colors, wire_settings, strips, plugs, plc_cards, plc, revisions, harnesses, symbols, forms, report_blocks, configuration, template, marking, fluid, pct_loops, languages, wiring_marks, mounting_marks, preplanning, structures, page_templates, page_types, layers, line_types, default_layers, plot_table, workflow, baselines, review, inspection, electrical, grid, property_db, accept_properties_from_macros, field, subprojects, model_options, xref, check_settings, revision_marking, protection, integration, clients, names, stored_names: _, library_ids, standards, property_rows, simulation, next_id, client, id_floor, symbol_cache, function_places, extra } = self;
+        let Project { format, info, pages: _, sections, parts, import_sources, foreign_keys, devices, layout, cables, wire_numbering, device_tags, numbering, potentials, wire_defaults, connection_classes, wire_colors, wire_settings, strips, plugs, plc_cards, plc, revisions, harnesses, symbols, forms, report_blocks, configuration, template, marking, fluid, pct_loops, languages, wiring_marks, mounting_marks, preplanning, structures, page_templates, page_types, scripts, layers, line_types, default_layers, plot_table, workflow, baselines, review, inspection, electrical, grid, property_db, accept_properties_from_macros, field, subprojects, model_options, xref, check_settings, revision_marking, protection, integration, clients, names, stored_names: _, library_ids, standards, property_rows, simulation, next_id, client, id_floor, symbol_cache, function_places, extra } = self;
         Project {
             format: *format,
             info: info.clone(),
@@ -444,6 +448,7 @@ impl Project {
             structures: structures.clone(),
             page_templates: page_templates.clone(),
             page_types: page_types.clone(),
+            scripts: scripts.clone(),
             layers: layers.clone(),
             line_types: line_types.clone(),
             default_layers: default_layers.clone(),
@@ -523,6 +528,7 @@ impl Default for Project {
             structures: Default::default(),
             page_templates: Vec::new(),
             page_types: Vec::new(),
+            scripts: Vec::new(),
             layers: Vec::new(),
             line_types: Vec::new(),
             default_layers: Default::default(),
@@ -4258,7 +4264,8 @@ impl Project {
         let pairs = self.layout.enclosures.iter().any(|e| !e.constraints.is_empty() || e.items.iter().any(|i| !i.pair.is_empty()));
         // The items a standard can hold carry copies of all these.
         let items = self.shelves().any(|s| s.holds_newest());
-        switched_off || profile_checks || stations || trades || areas || symbols || numbers || planning || pairs || items || !self.property_rows.is_empty() || self.property_db.properties.iter().any(|d| !d.id.is_none()) || self.revisions.iter().any(|r| r.project.0.holds_newest() || r.pages.0.iter().any(|pg| !pg.switched_off.is_empty())) || self.baselines.iter().any(|b| b.project.0.holds_newest())
+        // 0.1.7 drops the stored scripts on a save (roadmap 2.44 PR 5).
+        !self.scripts.is_empty() || switched_off || profile_checks || stations || trades || areas || symbols || numbers || planning || pairs || items || !self.property_rows.is_empty() || self.property_db.properties.iter().any(|d| !d.id.is_none()) || self.revisions.iter().any(|r| r.project.0.holds_newest() || r.pages.0.iter().any(|pg| !pg.switched_off.is_empty())) || self.baselines.iter().any(|b| b.project.0.holds_newest())
     }
 
     /// Whether a symbol is placed with values of its inputs or keeps texts changed at it, also a
