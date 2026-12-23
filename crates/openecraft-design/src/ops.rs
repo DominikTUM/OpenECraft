@@ -560,7 +560,9 @@ pub fn set_symbol_scale(prj: &mut Project, page: usize, id: u64, factor: f32) ->
 /// exchanged with symbols of their own kind (their designation names nets); device
 /// boxes are drawn to their size and are not exchanged. The connection points keep their
 /// stable numbers and logic attributes with their designations (`openecraft_model::points`); returns
-/// the numbers and designations of the points the new symbol lacks.
+/// the numbers and designations of the points the new symbol lacks. For the same symbol with other
+/// values the points are matched as [`crate::symbol_inputs::set_symbol_inputs`] does, and one with a
+/// wire is not taken away.
 pub fn replace_symbol(prj: &mut Project, page: usize, id: u64, key: &str) -> Result<Vec<(u32, String)>, String> {
     let symbols = prj.symbol_table();
     let pg = prj.pages.get(page).ok_or_else(|| tr_fmt!("No page {}", page + 1))?;
@@ -570,6 +572,9 @@ pub fn replace_symbol(prj: &mut Project, page: usize, id: u64, key: &str) -> Res
     let key = if scaled { key } else { crate::symlib::scaled_key(&key, crate::symlib::scale_of(&s.sym).1) };
     if s.sym == key {
         return Ok(Vec::new());
+    }
+    if crate::symlib::library_key(&key) == s.library_key() && crate::symlib::inputs::values_of(&key) != crate::symlib::inputs::values_of(&s.sym) {
+        return crate::symbol_inputs::redraw_as(prj, page, id, &key);
     }
     let old = symbols.get(&s.sym).ok_or_else(|| tr_fmt!("Unknown symbol: {}", s.sym))?;
     let new = symbols.get(&key).ok_or_else(|| tr_fmt!("Unknown symbol: {}", key))?;
@@ -874,7 +879,7 @@ pub(crate) fn drop_misfits(prj: &mut Project, page: usize, id: u64) {
 
 /// Moves the wire ends and junctions at the first point of each of `moves` to its second;
 /// the definition points on those wires keep their share of the drawn length.
-fn follow_points(page: &mut Page, moves: &[(P, P)]) {
+pub(crate) fn follow_points(page: &mut Page, moves: &[(P, P)]) {
     let to = |q: P| moves.iter().find(|(a, _)| a.same(q)).map(|(_, b)| *b);
     let lines: HashMap<u64, usize> = page.wires.iter().enumerate().map(|(i, w)| (w.id, i)).collect();
     let held: Vec<(usize, f32)> = page.conn_defs.iter().enumerate().filter_map(|(i, c)| {
