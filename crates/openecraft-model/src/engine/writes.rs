@@ -93,6 +93,7 @@ pub fn writes(op: &Op) -> Vec<Write> {
         TypedOp::RenameSegment { id, .. } => vec![whole(Target::Segment(*id))],
         TypedOp::ForeignKey { system, foreign, .. } => vec![whole(Target::ForeignKey(system.clone(), foreign.clone()))],
         TypedOp::Allocate { group, scope, .. } => vec![whole(Target::Counter(group.clone(), scope.clone()))],
+        TypedOp::SwitchOption { .. } => vec![whole(Target::Field("model_options"))],
         TypedOp::Record { id, before, after } => {
             let field = |name: &str| whole(Target::Record(*id, name.to_string()));
             match (before, after) {

@@ -28,7 +28,7 @@ pub struct Conflict {
     /// The sequence number of the line.
     pub seq: u64,
     /// What the op addresses: an object id, `device:<tag>`, `field:<name>`, `part:<index>`,
-    /// `segment:<id>`, `foreign_key:<system>/<id>` or `record:<id>`.
+    /// `segment:<id>`, `foreign_key:<system>/<id>`, `record:<id>` or `option:<name>`.
     pub target: String,
     /// The property or the properties (`/`-paths of the values, `,`-separated, each key as
     /// [`path_key`] writes it) that differ.
@@ -115,6 +115,7 @@ fn sides(p: &Project, op: &TypedOp) -> (Option<Json>, Option<Json>) {
         TypedOp::RenameSegment { id, after, .. } => (p.structures.segments.iter().find(|s| s.id == *id).map(|s| Json::from(s.identifier.as_str())), Some(Json::from(after.as_str()))),
         TypedOp::ForeignKey { system, foreign, after, .. } => (p.foreign_keys.object(system, foreign).map(Json::from), after.map(Json::from)),
         TypedOp::Allocate { group, scope, after, .. } => (p.numbering.counter(group, scope).map(Json::from), after.map(Json::from)),
+        TypedOp::SwitchOption { option, after, .. } => (p.model_options.get(option).map(|o| Json::from(o.active)), Some(Json::from(*after))),
         TypedOp::Record { id, after, .. } => (p.records.get(id).and_then(json), after.as_ref().and_then(json)),
     }
 }
@@ -428,6 +429,7 @@ fn target_of(op: &TypedOp) -> String {
         TypedOp::RenameSegment { id, .. } => format!("segment:{id}"),
         TypedOp::ForeignKey { system, foreign, .. } => format!("foreign_key:{system}/{foreign}"),
         TypedOp::Allocate { group, scope, .. } => format!("counter:{group}/{scope}"),
+        TypedOp::SwitchOption { option, .. } => format!("option:{option}"),
         TypedOp::Record { id, .. } => format!("record:{id}"),
     }
 }
@@ -451,6 +453,7 @@ fn property_of(op: &TypedOp) -> String {
         TypedOp::RenameSegment { .. } => "identifier".into(),
         TypedOp::ForeignKey { .. } => "object".into(),
         TypedOp::Allocate { .. } => "counter".into(),
+        TypedOp::SwitchOption { .. } => "active".into(),
         TypedOp::Update { .. } | TypedOp::Device { .. } | TypedOp::PartRow { .. } | TypedOp::SetField { .. } | TypedOp::Record { .. } => String::new(),
     }
 }
@@ -655,7 +658,17 @@ fn replay_op(p: &mut Project, op: &TypedOp) -> Outcome {
             }
         }
         TypedOp::Allocate { group, scope, value, before, after } => replay_allocate(p, op, (group, scope, value), *before, *after),
+        TypedOp::SwitchOption { option, after, .. } => replay_switch(p, op, option, *after),
         TypedOp::Record { id, before, after } => replay_record(p, *id, before.as_deref(), after.as_deref()),
+    }
+}
+
+/// [`replay_op`] of a [`TypedOp::SwitchOption`] of `option`.
+fn replay_switch(p: &mut Project, op: &TypedOp, option: &str, after: bool) -> Outcome {
+    match p.model_options.get(option).map(|o| o.active) {
+        None => Outcome::Conflict(target_of(op), property_of(op), None),
+        Some(now) if now == after => Outcome::Already,
+        Some(_) => put(p, op, &target_of(op)),
     }
 }
 
