@@ -87,7 +87,8 @@ pub enum Claim {
     Host(Lease),
     /// Another program hosts it and renewed its heartbeat within the lease: this one joins it.
     Held(SessionFile),
-    /// Another program took the next number first: this one joins it.
+    /// Another program took the next number first, or took over before this one had its fence: this
+    /// one joins it.
     Lost,
 }
 
@@ -191,6 +192,13 @@ fn take(fs: Fs, project_dir: &Path, n: u64, me: SessionFile, now: u64, times: Ti
         }
     }
     fs.create_dir_all(&fence(project_dir, n))?;
+    // A program that stalled after it made its session file may have been taken over before this
+    // fence was there to be moved aside. The fence first, then the look: a later host makes its
+    // number before it moves the fences, so one of the two sees the other.
+    if numbers(&*fs, project_dir)?.last().is_some_and(|&m| m > n) {
+        _ = fs.remove_dir(&fence(project_dir, n));
+        return Ok(Claim::Lost);
+    }
     // The step a host before left half done is finished before this host or anyone reads the
     // files; a failure leaves it to the first save.
     let damaged = super::fold::recover_as(&*fs, project_dir, Some(n), &super::fold::Retry::default()).ok().flatten().map_or(0, |done| done.damaged.len());

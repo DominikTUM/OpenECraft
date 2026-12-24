@@ -800,3 +800,116 @@ fn an_upgrade_killed_at_any_step_reopens_with_the_same_project() {
         assert!(journaled > 0 && before > 0, "{format}: {journaled} {before}");
     }
 }
+
+/// A file system that runs `takeover` before the folder `path` is made: the program stalls there,
+/// and another program takes the folder over meanwhile.
+struct BeforeFolder {
+    fs: Arc<dyn FileSystem>,
+    path: PathBuf,
+    takeover: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+}
+
+impl std::fmt::Debug for BeforeFolder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BeforeFolder").field("path", &self.path).finish_non_exhaustive()
+    }
+}
+
+impl FileSystem for BeforeFolder {
+    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+        self.fs.read(path)
+    }
+    fn write(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        self.fs.write(path, bytes)
+    }
+    fn create_new(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        self.fs.create_new(path, bytes)
+    }
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        self.fs.rename(from, to)
+    }
+    fn remove_file(&self, path: &Path) -> io::Result<()> {
+        self.fs.remove_file(path)
+    }
+    fn remove_dir(&self, path: &Path) -> io::Result<()> {
+        self.fs.remove_dir(path)
+    }
+    fn create_dir_all(&self, path: &Path) -> io::Result<()> {
+        if path == self.path {
+            if let Some(takeover) = self.takeover.lock().unwrap().take() {
+                takeover();
+            }
+        }
+        self.fs.create_dir_all(path)
+    }
+    fn list(&self, dir: &Path) -> io::Result<Vec<Entry>> {
+        self.fs.list(dir)
+    }
+    fn stat(&self, path: &Path) -> io::Result<Stat> {
+        self.fs.stat(path)
+    }
+    fn flush(&self, path: &Path) -> io::Result<()> {
+        self.fs.flush(path)
+    }
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+        self.fs.canonicalize(path)
+    }
+}
+
+#[test]
+fn a_program_taken_over_before_it_made_its_fence_is_no_host() {
+    let (fs, dir) = leased();
+    // Program 2 stalls between its session file and its fence for longer than the lease.
+    let (taker, at) = (fs.clone(), dir.clone());
+    let slow = Arc::new(BeforeFolder {
+        fs: fs.clone(),
+        path: lease::fence(&dir, 2),
+        takeover: Mutex::new(Some(Box::new(move || {
+            let Claim::Host(lease) = lease::claim(taker, &at, SessionFile::default(), 20 * 60_000, Times::default()).unwrap() else { panic!("takes over") };
+            assert_eq!(lease.file().n, 3);
+        }))),
+    });
+    let claim = lease::claim(slow, &dir, SessionFile::default(), 10 * 60_000, Times::default()).unwrap();
+    assert!(matches!(claim, Claim::Lost), "{claim:?}");
+    assert!(!fs.exists(&lease::fence(&dir, 2)), "its fence goes");
+    assert!(fs.is_dir(&lease::fence(&dir, 3)), "that of the host stays");
+}
+
+#[test]
+fn a_program_taken_over_before_it_made_its_fence_changes_no_file_of_the_host() {
+    let (fs, dir) = leased();
+    let (writes, removes) = step();
+    // Host 1 dies after its journal took its place.
+    let faulty = Faulty::new(&fs);
+    *faulty.fail_after.lock().unwrap() = Some(1);
+    assert!(apply_staged(&faulty, &dir, 1, &writes, &removes, &quick()).is_err());
+    // What host 3 does once program 2 touches pages/3.json, or else afterwards: it finishes the
+    // step of host 1, writes the page again and begins a step of its own.
+    let page = dir.join("pages/3.json");
+    let live = br#"{"write":["pages/3.json","project.json"],"remove":[],"stage":3}"#;
+    let (host, at) = (fs.clone(), dir.clone());
+    let touching = Arc::new(Touching {
+        fs: fs.clone(),
+        path: page.clone(),
+        takeover: Mutex::new(Some(Box::new(move || {
+            recover_as(&*host, &at, Some(3), &quick()).unwrap();
+            host.write(&at.join("pages/3.json"), b"host 3").unwrap();
+            host.write(&at.join(STAGED), live).unwrap();
+        }))),
+    });
+    // Program 2 moved the fence of host 1 aside and stalls before it makes its own; host 3 takes
+    // over, its repair is still to come.
+    let (host, at) = (fs.clone(), dir.clone());
+    let slow = Arc::new(BeforeFolder {
+        fs: touching.clone(),
+        path: lease::fence(&dir, 2),
+        takeover: Mutex::new(Some(Box::new(move || {
+            host.create_new(&at.join(".session/3.json"), b"{}").unwrap();
+            host.create_dir_all(&lease::fence(&at, 3)).unwrap();
+        }))),
+    });
+    let _ = lease::claim(slow, &dir, SessionFile::default(), 10 * 60_000, Times::default()).unwrap();
+    touching.touch(&page);
+    assert_eq!(read(&*fs, &dir, "pages/3.json").as_deref(), Some("host 3"), "the page of host 3 stays");
+    assert_eq!(fs.read(&dir.join(STAGED)).ok().as_deref(), Some(live.as_slice()), "and so does its journal");
+}
